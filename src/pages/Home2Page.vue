@@ -23,6 +23,7 @@ import HomeWelcomeLoader from '@/components/home/HomeWelcomeLoader.vue'
 import { postCategoryLabels, normalizeCategory } from '@/services/postCategories'
 import { resolveProfileIcon, resolveProfileIconMeta } from '@/services/profileProgress'
 import { peekPublicPage, requestPublicPage } from '@/services/publicPageCache'
+import { getPublicPostsSnapshot } from '@/services/publicPosts'
 
 const router = useRouter()
 const HOME_WELCOME_STORAGE_KEY = 'galaxia-home-welcome-seen'
@@ -137,14 +138,14 @@ const liveItems = computed(() => {
 
 const loadData = async () => {
   const postRequest = requestPublicPage('home-posts',async()=>{
-    const snapshot=await getDocs(query(
+    const snapshot=await getPublicPostsSnapshot(query(
       collection(db,'posts'),
       where('status','==','approved'),
       where('visibility','==','public'),
       where('releaseAt','<=',Date.now()),
       orderBy('releaseAt','desc'),
       limit(100)
-    ))
+    ), { source: 'home' })
     return snapshot.docs.map(item=>({id:item.id,...item.data()}))
   })
   loadCommunities()

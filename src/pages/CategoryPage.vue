@@ -17,6 +17,7 @@ import { categoryIcon, DEFAULT_POST_CATEGORIES, uniqueCategories, loadPostCatego
 import ProfileAvatar from '@/components/profile/ProfileAvatar.vue'
 import { featuredTeaserStyle } from '@/services/featuredTeaser'
 import { peekPublicPage, isPublicPageFresh, storePublicPage } from '@/services/publicPageCache'
+import { getPublicPostsSnapshot } from '@/services/publicPosts'
 
 const route = useRoute()
 const router = useRouter()
@@ -208,7 +209,9 @@ const loadMorePosts = async ({ requestId = loadRequestId, fillPage = false, repl
       ]
       if (lastPostDoc.value) constraints.splice(1, 0, startAfter(lastPostDoc.value))
 
-      const snap = await getDocs(query(collection(db, 'posts'), ...constraints))
+      const snap = await getPublicPostsSnapshot(query(collection(db, 'posts'), ...constraints), {
+        source: `listing:${route.name || 'category'}`
+      })
       if (requestId !== loadRequestId) return
 
       lastPostDoc.value = snap.docs.at(-1) || lastPostDoc.value
