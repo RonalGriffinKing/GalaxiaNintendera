@@ -202,6 +202,7 @@ const loadMorePosts = async ({ requestId = loadRequestId, fillPage = false, repl
       const constraints = [
         where('status', '==', 'approved'),
         where('visibility', '==', 'public'),
+        where('releaseAt', '<=', Date.now()),
         orderBy('releaseAt', direction),
         limit(FETCH_BATCH_SIZE)
       ]

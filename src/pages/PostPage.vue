@@ -5,7 +5,7 @@ import SectionImageGallery from '@/components/posts/SectionImageGallery.vue'
 import { vSoftReveal } from '@/directives/softReveal'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc } from "firebase/firestore"
+import { deleteDoc, doc, getDoc, getDocs, setDoc } from "firebase/firestore"
 import { auth, db } from "@/firebase"
 import { resolveAssetUrl } from '@/constants/assets'
 import { beginPostRead, awardPostRead, getReadRewardDelayMs, resolveProfileIcon, resolveProfileIconMeta } from '@/services/profileProgress'
@@ -20,6 +20,7 @@ import { useVisualThemes } from '@/composables/useVisualThemes'
 import SeasonalThemeDecor from '@/components/posts/SeasonalThemeDecor.vue'
 import { themeDecoration, postWebThemeCss } from '@/services/visualThemes'
 import FloatingBackButton from '@/components/shared/FloatingBackButton.vue'
+import { publicPostsQuery } from '@/services/publicPosts'
 
 const route = useRoute()
 const router = useRouter()
@@ -163,17 +164,22 @@ const loadPost = async () => {
   post.value = { sections: [] }
 
   try {
-    let snap = await getDoc(doc(db, "posts", route.params.id))
+    let snap = null
+    try {
+      snap = await getDoc(doc(db, "posts", route.params.id))
+    } catch (error) {
+      if (error?.code !== 'permission-denied') throw error
+    }
 
-    if (!snap.exists()) {
-      const postsSnap = await getDocs(collection(db, "posts"))
+    if (!snap?.exists()) {
+      const postsSnap = await getDocs(publicPostsQuery(db, { slug: String(route.params.id), maxResults: 1 }))
       const slugMatch = postsSnap.docs.find(item => String(item.data()?.slug || '') === String(route.params.id || ''))
       if (slugMatch) {
         snap = slugMatch
       }
     }
 
-    if (snap.exists()) {
+    if (snap?.exists()) {
       const loadedPost = { id: snap.id, sections: [], ...snap.data() }
       if (requestId !== loadRequestId) return
 
@@ -241,7 +247,7 @@ const loadFavorite = async (requestId = loadRequestId) => {
 }
 
 const loadRelatedPosts = async (requestId = loadRequestId) => {
-  const snap = await getDocs(collection(db, "posts"))
+  const snap = await getDocs(publicPostsQuery(db))
   if (requestId !== loadRequestId) return
   const category = post.value.category || ''
 

@@ -15,7 +15,7 @@ if (process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8055') {
   throw new Error('Refusing to run: start only the local demo emulator at 127.0.0.1:8055. No production access is permitted.')
 }
 const { initializeTestEnvironment, assertFails, assertSucceeds } = await import('@firebase/rules-unit-testing')
-const { doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, query, where } = await import('firebase/firestore')
+const { doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, query, where, orderBy, limit } = await import('firebase/firestore')
 let env
 const adminApp = initializeApp({ projectId }, `image-monitor-emulator-${process.pid}`)
 const adminDb = getFirestore(adminApp)
@@ -39,7 +39,7 @@ beforeEach(async()=>{
    'users/admin':newUser('admin',{role:'admin'}),'users/publisher':newUser('publisher',{role:'publisher'}),
    'users/blocked':newUser('blocked',{role:'admin',isBlocked:true}),
    'users/impostor':newUser('impostor',{role:'admin'}),
-   'posts/public':{authorId:'publisher',status:'approved',visibility:'public',releaseAt:0},
+   'posts/public':{authorId:'publisher',slug:'public-slug',status:'approved',visibility:'public',releaseAt:0},
    'posts/private':{authorId:'publisher',status:'approved',visibility:'private',releaseAt:0},
    'posts/draft':{authorId:'publisher',status:'draft'},
    'posts/unlisted':{authorId:'publisher',status:'approved',visibility:'unlisted',releaseAt:0},
@@ -173,6 +173,9 @@ test('post with valid numeric releaseAt supports public get and filtered list',a
  assert.equal(result.data().releaseAt,0)
  const list=await assertSucceeds(getDocs(query(collection(guest(),'posts'),where('status','==','approved'),where('visibility','==','public'),where('releaseAt','<=',Date.now()))))
  assert.deepEqual(list.docs.map(item=>item.id),['public'])
+ await assertFails(getDoc(ref(guest(),'posts/public-slug')))
+ const bySlug=await assertSucceeds(getDocs(query(collection(guest(),'posts'),where('status','==','approved'),where('visibility','==','public'),where('releaseAt','<=',Date.now()),where('slug','==','public-slug'),orderBy('releaseAt','desc'),limit(1))))
+ assert.deepEqual(bySlug.docs.map(item=>item.id),['public'])
 })
 test('future release remains unavailable by get and future-bounded list',async()=>{
  await assertFails(getDoc(ref(guest(),'posts/future')))

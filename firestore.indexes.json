@@ -8,6 +8,16 @@
         { "fieldPath": "visibility", "order": "ASCENDING" },
         { "fieldPath": "releaseAt", "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "posts",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "slug", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "visibility", "order": "ASCENDING" },
+        { "fieldPath": "releaseAt", "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

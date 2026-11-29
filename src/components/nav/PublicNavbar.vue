@@ -16,6 +16,7 @@ import ProfileAvatar from '@/components/profile/ProfileAvatar.vue'
 import GlobalThreadComposerLauncher from '@/components/thread/GlobalThreadComposerLauncher.vue'
 import { defaultLogoUrl } from '@/constants/assets'
 import { createOfficialCommunity } from '@/constants/community'
+import { publicPostsQuery } from '@/services/publicPosts'
 import { postCategoryLabels } from '@/services/postCategories'
 import {
   DEFAULT_QUICK_THREAD_TOPICS,
@@ -327,7 +328,7 @@ const loadSearchIndex = async () => {
 
   try {
     const [postsSnap, communitiesSnap, usersSnap, followingSnap] = await Promise.all([
-      getDocs(collection(db, 'posts')).catch(() => ({ docs: [] })),
+      getDocs(publicPostsQuery(db)).catch(() => ({ docs: [] })),
       getDocs(collection(db, 'communities')).catch(() => ({ docs: [] })),
       getDocs(collection(db, 'users')).catch(() => ({ docs: [] })),
       currentUser.value ? getDocs(collection(db, 'users', currentUser.value.uid, 'following')).catch(() => ({ docs: [] })) : Promise.resolve({ docs: [] })
