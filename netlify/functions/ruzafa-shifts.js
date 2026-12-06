@@ -8,10 +8,14 @@ const respond = (statusCode, data) => ({
   body: JSON.stringify(data)
 })
 
+const defaultNames = ['Macarena', 'Ale', 'Lorena']
 const clock = /^(?:[01]\d|2[0-3]):[0-5]\d$/
 
 export function normalizeShiftPlan(plan) {
-  if (!Array.isArray(plan?.contracts) || plan.contracts.length !== 3 ||
+  const names = plan?.names ?? defaultNames
+  if (!Array.isArray(names) || names.length < 1 || names.length > 20 ||
+      names.some(name => typeof name !== 'string' || !name.trim() || name.trim().length > 40) ||
+      !Array.isArray(plan?.contracts) || plan.contracts.length !== names.length ||
       plan.contracts.some(hours => !Number.isFinite(hours) || hours < 0 || hours > 168) ||
       !plan.weeks || Array.isArray(plan.weeks) || typeof plan.weeks !== 'object') return null
 
@@ -22,19 +26,16 @@ export function normalizeShiftPlan(plan) {
         monday.toISOString().slice(0, 10) !== week || !Array.isArray(shifts) || shifts.length > 200) return null
     const entries = []
     for (const shift of shifts) {
-      if (!shift || !Number.isInteger(shift.person) || shift.person < 0 || shift.person > 2 ||
+      if (!shift || !Number.isInteger(shift.person) || shift.person < 0 || shift.person >= names.length ||
           !/^[1-6]-[01]$/.test(shift.slot) || !clock.test(shift.start) || !clock.test(shift.end)) return null
-      const [day, period] = shift.slot.split('-').map(Number)
-      const first = period === 0 ? '10:30' : day < 4 ? '16:00' : '15:00'
-      const last = period === 1 ? '20:45' : day < 4 ? '14:00' : '15:00'
-      if (shift.start < first || shift.end > last || shift.start >= shift.end ||
-          entries.some(entry => entry.slot === shift.slot && entry.person === shift.person &&
-            entry.start < shift.end && shift.start < entry.end)) return null
+      if (shift.start >= shift.end || entries.some(entry =>
+          entry.slot[0] === shift.slot[0] && entry.person === shift.person &&
+          entry.start < shift.end && shift.start < entry.end)) return null
       entries.push({ person: shift.person, slot: shift.slot, start: shift.start, end: shift.end })
     }
     weeks[week] = entries
   }
-  return { contracts: plan.contracts, weeks, contractsCorrected: true, closingShiftCorrected: true }
+  return { names: names.map(name => name.trim()), contracts: plan.contracts, weeks, contractsCorrected: true, closingShiftCorrected: true }
 }
 
 function adminApp() {

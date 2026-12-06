@@ -10,6 +10,7 @@ const ready = ref(false)
 const signedIn = ref(false)
 const dirty = ref(false)
 const importing = ref(false)
+const darkTheme = ref(false)
 let plan = null
 let revision = 0
 let pending = Promise.resolve()
@@ -59,7 +60,7 @@ function save(nextPlan, { keepDraft = true } = {}) {
 }
 
 function mountPlanner() {
-  frame.value?.contentWindow?.attachShiftStorage(plan, save)
+  frame.value?.contentWindow?.attachShiftStorage(plan, save, dark => { darkTheme.value = dark })
 }
 
 function exportBackup() {
@@ -82,19 +83,39 @@ async function importBackup(event) {
     const backup = JSON.parse(await file.text())
     if (!Array.isArray(backup.contracts) || !backup.weeks || Array.isArray(backup.weeks) ||
         typeof backup.weeks !== 'object') throw new Error('Elige un archivo JSON exportado desde el gestor.')
-    const imported = {}
+    const defaultNames = ['Macarena', 'Ale', 'Lorena']
+    const incomingNames = backup.names ?? defaultNames
+    if (!Array.isArray(incomingNames) || incomingNames.length !== backup.contracts.length) {
+      throw new Error('El archivo contiene un equipo que no es válido.')
+    }
+    const names = [...(plan?.names ?? (plan ? defaultNames : incomingNames))]
+    const contracts = [...(plan?.contracts ?? (backup.contractsCorrected ? backup.contracts : [25, 20, 15]))]
+    const positions = incomingNames.map((name, index) => {
+      if (!plan || !backup.names) return index
+      if (names[index] === name) return index
+      const match = names.indexOf(name)
+      if (match >= 0) return match
+      names.push(name)
+      contracts.push(backup.contracts[index])
+      return names.length - 1
+    })
+    const imported = Object.create(null)
     let skipped = 0
     for (const [week, shifts] of Object.entries(backup.weeks)) {
       if (Object.hasOwn(plan?.weeks || {}, week)) {
         skipped++
         continue
       }
-      imported[week] = Array.isArray(shifts) ? shifts.map(shift =>
-        shift?.slot?.endsWith('-1') && shift.end === '20:30' && !backup.closingShiftCorrected
-          ? { ...shift, end: '20:45' } : shift) : shifts
+      imported[week] = Array.isArray(shifts) ? shifts.map(shift => {
+        if (!shift) return shift
+        const end = typeof shift.slot === 'string' && shift.slot.endsWith('-1') &&
+          shift.end === '20:30' && !backup.closingShiftCorrected ? '20:45' : shift.end
+        return { ...shift, person: positions[shift.person], end }
+      }) : shifts
     }
     const next = {
-      contracts: plan?.contracts || (backup.contractsCorrected ? backup.contracts : [25, 20, 15]),
+      names,
+      contracts,
       weeks: { ...imported, ...plan?.weeks },
       contractsCorrected: true,
       closingShiftCorrected: true
@@ -135,9 +156,8 @@ onUnmounted(() => { session++; stopAuth?.() })
 </script>
 
 <template>
-  <div class="shift-page">
+  <div class="shift-page" :class="{ dark: darkTheme }">
     <nav aria-label="Gestión de Ruzafa">
-      <RouterLink to="/ruzafa-impresora">Volver a Ruzafa Impresora</RouterLink>
       <RouterLink v-if="!signedIn && !ready" :to="{ path: '/login', query: { redirect: '/ruzafa-impresora/turnos' } }">Iniciar sesión</RouterLink>
       <template v-if="ready">
         <label>Importar copia <input type="file" accept=".json,application/json" :disabled="importing" @change="importBackup"></label>
@@ -153,6 +173,8 @@ onUnmounted(() => { session++; stopAuth?.() })
 <style scoped>
 .shift-page{min-height:100vh;background:#f6f3ed;color:#173c34}
 nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 4vw;background:#e4efe5}
+.shift-page.dark{background:#121c20;color:#e3f2ef;color-scheme:dark}
+.dark nav{background:#243c40}
 nav a,nav label,nav button{font:inherit;font-weight:650;color:inherit;padding:5px}
 nav label,nav button{cursor:pointer}
 nav input{max-width:210px}

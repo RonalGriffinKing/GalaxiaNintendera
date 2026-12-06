@@ -7,14 +7,35 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f3ed;color:#173c34;font:15px system-ui,sans-serif}main{max-width:1450px;margin:auto;padding:clamp(16px,4vw,48px)}header,.toolbar,.stats,.week-controls,.entry{display:flex;gap:12px;align-items:center}header,.toolbar{justify-content:space-between;flex-wrap:wrap}h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.06em;margin:0}p{margin:6px 0;color:#52665e}button,input,select{font:inherit;color:inherit;border:1px solid #cbd6cc;border-radius:8px;background:#fff;padding:8px;min-height:40px}button{cursor:pointer;font-weight:650}button:hover{background:#e8f1e8}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #087759;outline-offset:2px}.primary{background:#154f40;color:white;border:0;padding:12px 19px}.primary:hover{background:#216854}.toolbar{margin:24px 0 14px}.stats{position:sticky;top:0;z-index:2;background:#f6f3ed;align-items:stretch;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:8px 0}.stat,.day{background:#fff;border:1px solid #dce5da;border-radius:14px;overflow:hidden}.stat{padding:10px 14px;border-top:4px solid var(--person)}.stat strong{font-size:20px}.stat label{display:block;color:#52665e;font-size:13px}.stat input{min-height:32px;width:62px;padding:3px 5px}.balance{font-weight:650;font-size:13px}.extra{color:#17624d}.missing{color:#94510d}.grid{display:grid;grid-template-columns:repeat(7,minmax(145px,1fr));gap:10px;margin-top:12px}.day h2{margin:0;padding:12px;background:#e4efe5;font-size:16px}.day h2 small{display:block;font-weight:500}.day.closed{background:#efede7}.day.closed p{padding:6px 12px}.slot{padding:9px;min-height:107px;border-top:1px solid #e8eee7}.slot.over{background:#e1f4e8}.slot h3{margin:0;font-size:13px}.slot select{width:100%;margin-top:5px;font-size:13px}.entry{margin-top:6px;gap:2px;border-radius:7px;background:var(--tint);padding:2px}.entry button{border:0;background:transparent;padding:4px;min-height:35px;font-size:13px}.entry .edit{flex:1;text-align:left;overflow-wrap:anywhere}.entry small{display:block;font-weight:500}dialog{border:1px solid #cbd6cc;border-radius:16px;color:inherit;width:min(420px,calc(100% - 24px));padding:22px}dialog::backdrop{background:#102e2699}dialog h2{margin-top:0}dialog label{display:grid;gap:4px;margin:12px 0}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}#notice{min-height:1.5em;margin-top:10px}@media(max-width:1160px){.grid{grid-template-columns:repeat(4,minmax(145px,1fr))}}@media(max-width:740px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{gap:5px}.stat{padding:7px}.stat strong{font-size:16px}.balance{font-size:12px}.week-controls{flex-wrap:wrap}}
 .coverage{margin:5px 0;font-size:13px;font-weight:650}.coverage[data-ready="false"]{color:#94510d}.coverage[data-ready="true"]{color:#17624d}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));max-height:34dvh;overflow:auto}
+.stat .balance{font-size:clamp(17px,2.4vw,25px);line-height:1.15;margin-top:8px;overflow-wrap:anywhere}
+.stat strong{overflow-wrap:anywhere}.stat .edit-person{background:none;border:0;text-align:left;padding:0;min-height:32px}
+.person-label{font-size:13px;font-weight:650}.dialog-actions{flex-wrap:wrap}
+@media(max-width:600px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+html[data-theme="dark"]{color-scheme:dark}
+[data-theme="dark"] body,[data-theme="dark"] .stats{background:#121c20;color:#e3f2ef}
+[data-theme="dark"] p,[data-theme="dark"] .stat label{color:#b4ccc7}
+[data-theme="dark"] button,[data-theme="dark"] input,[data-theme="dark"] select,[data-theme="dark"] dialog{background:#22343a;color:#ecf8f6;border-color:#587176}
+[data-theme="dark"] button:hover,[data-theme="dark"] .slot.over{background:#30524f}
+[data-theme="dark"] .primary{background:#a2e8cc;color:#102d25}
+[data-theme="dark"] .primary:hover{background:#c3f5e1}
+[data-theme="dark"] .stat,[data-theme="dark"] .day{background:#1b2a30;border-color:#385158}
+[data-theme="dark"] .stat{border-top-color:var(--tint)}
+[data-theme="dark"] .day h2,[data-theme="dark"] .day.closed{background:#243c40}
+[data-theme="dark"] .slot{border-color:#385158}
+[data-theme="dark"] .entry{color:#142724}
+[data-theme="dark"] .entry button{color:inherit;background:transparent}
+[data-theme="dark"] .extra,[data-theme="dark"] .coverage[data-ready="true"]{color:#a2e8cc}
+[data-theme="dark"] .missing,[data-theme="dark"] .coverage[data-ready="false"]{color:#ffcb91}
+[data-theme="dark"] :focus-visible{outline-color:#a2e8cc}
 </style>
 </head>
 <body>
 <main>
-<header><div><h1>Turnos del local</h1><p>Cierre al público a las 20:30 · Fin del turno a las 20:45</p></div><button id="download" class="primary">Descargar imagen PNG</button></header>
+<header><div><h1>Turnos del local</h1><p>Cierre al público a las 20:30 · Fin del turno a las 20:45</p></div><div class="week-controls"><button id="theme" type="button" aria-pressed="false">Modo nocturno</button><button id="add-person">+ Agregar persona</button><button id="download" class="primary">Descargar imagen PNG</button></div></header>
 <div class="toolbar"><div class="week-controls"><button id="prev" aria-label="Semana anterior">←</button><input id="date" type="date" aria-label="Elegir una fecha de la semana"><button id="next" aria-label="Semana siguiente">→</button><button id="today">Esta semana</button></div><strong id="range"></strong></div>
-<section class="stats" id="stats" aria-label="Horas del equipo"></section>
-<p>Añade a una persona en cada franja. Arrastra su ficha para moverla o tócala para cambiar el turno y ajustar su horario. De viernes a domingo, el selector de la tarde incluye un refuerzo desde las 17:30.</p>
+<section class="stats" id="stats" aria-label="Horas del equipo" aria-live="polite"></section>
+<p>Añade a una persona en cada franja. Arrastra su ficha para moverla o tócala para cambiar la franja o poner una hora de entrada o salida distinta. De viernes a domingo, el selector de la tarde incluye un refuerzo desde las 17:30.</p>
 <section class="grid" id="grid" aria-label="Cuadrante de lunes a domingo"></section>
 <p id="notice" role="status"></p>
 </main>
@@ -29,15 +50,29 @@
 <div class="dialog-actions"><button type="button" id="cancel">Cancelar</button><button class="primary">Guardar turno</button></div>
 </form>
 </dialog>
+<dialog id="person-dialog">
+<form id="person-form">
+<h2 id="person-title">Agregar persona</h2>
+<label>Nombre <input id="person-name" type="text" required maxlength="40"></label>
+<label>Horas de contrato por semana <input id="person-hours" type="number" min="0" max="168" step="any" required></label>
+<div class="dialog-actions"><button type="button" id="cancel-person">Cancelar</button><button class="primary">Guardar persona</button></div>
+</form>
+</dialog>
 <script>
 'use strict';
 const byId = id => document.getElementById(id);
 const days = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
-const staff = [
+const defaultStaff = [
   {name:'Macarena', hours:25, color:'#14715b', tint:'#dcefe5'},
   {name:'Ale', hours:20, color:'#6a50a3', tint:'#eee7fb'},
   {name:'Lorena', hours:15, color:'#a65a25', tint:'#faecd9'}
 ];
+const colors = defaultStaff.map(({color,tint}) => ({color,tint})).concat([
+  {color:'#286093',tint:'#e1edf9'}, {color:'#9b3862',tint:'#f8e3ee'}, {color:'#506d24',tint:'#e8f0da'}
+]);
+const personAt = index => ({name:data.names[index], ...colors[index % colors.length]});
+const escapeText = value => String(value).replace(/[&<>"']/g, char =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
 const publicClose = '20:30';
 const shiftEnd = '20:45';
 const slots = days.flatMap((_, day) => (day === 0 ? [] : day < 4 ?
@@ -51,25 +86,46 @@ const monday = date => plusDays(date, -((date.getDay()+6)%7));
 const shortDate = new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'short'});
 const longDate = new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'long',year:'numeric'});
 function initialData() {
-  return {contracts:staff.map(person => person.hours), weeks:{}, contractsCorrected:true, closingShiftCorrected:true};
+  return {contracts:defaultStaff.map(person => person.hours), names:defaultStaff.map(person => person.name), weeks:{}, contractsCorrected:true, closingShiftCorrected:true};
 }
 let data = initialData();
 let saveRemote;
-window.attachShiftStorage = (stored, persist) => {
+let updateOuterTheme;
+let darkTheme = false;
+if (typeof window.matchMedia === 'function') darkTheme = window.matchMedia('(prefers-color-scheme: dark)').matches;
+try {
+  const preferred = window.localStorage.getItem('ruzafa-shifts-theme');
+  if (preferred) darkTheme = preferred === 'dark';
+} catch {}
+function renderTheme() {
+  document.documentElement.dataset.theme = darkTheme ? 'dark' : 'light';
+  byId('theme').setAttribute('aria-pressed',String(darkTheme));
+  byId('theme').textContent = darkTheme ? 'Modo claro' : 'Modo nocturno';
+  updateOuterTheme?.(darkTheme);
+}
+byId('theme').onclick = () => {
+  darkTheme = !darkTheme;
+  try { window.localStorage.setItem('ruzafa-shifts-theme',darkTheme ? 'dark' : 'light'); } catch {}
+  renderTheme();
+};
+renderTheme();
+window.attachShiftStorage = (stored, persist, onTheme) => {
   data = stored || initialData();
   saveRemote = persist;
-  staff.forEach((_,person) => { byId('contract-'+person).value = data.contracts[person]; });
+  updateOuterTheme = onTheme;
+  renderTheme();
+  data.names ??= defaultStaff.map(person => person.name);
   render();
 };
 let week = monday(new Date());
-let editing, dragged;
+let editing, dragged, editingPerson;
 const entries = () => data.weeks[dateKey(week)] ??= [];
 const duration = entry => minutes(entry.end)-minutes(entry.start);
 const needsSupport = slot => slot.day >= 4 && slot.period === 1;
 const supportStart = '17:30';
 function coverageText(slot, shifts) {
-  const full = shifts.find(shift => shift.start === slot.start && shift.end === slot.end);
-  const support = shifts.some(shift => shift.person !== full?.person && shift.end === slot.end);
+  const full = shifts.find(shift => shift.start <= slot.start && shift.end >= slot.end);
+  const support = shifts.some(shift => shift.person !== full?.person && shift.end >= slot.end && shift.start < slot.end);
   if (!full) return 'Falta el turno de las '+slot.start;
   return support ? 'Turno y refuerzo cubiertos' : 'Falta el refuerzo';
 }
@@ -82,7 +138,7 @@ const hoursText = amount => {
     (remainder ? remainder+' min' : hours ? '' : '0 h');
 };
 const total = person => entries().filter(entry => entry.person === person).reduce((sum,entry) => sum + duration(entry),0);
-const balanceText = amount => amount > 0 ? '+'+hoursText(amount)+' complementarias' :
+const balanceText = amount => amount > 0 ? '+'+hoursText(amount)+' de más' :
   amount < 0 ? 'Faltan '+hoursText(amount) : 'Horas cumplidas';
 const notify = message => {byId('notice').textContent = message;};
 function save() {
@@ -90,35 +146,52 @@ function save() {
   saveRemote(structuredClone(data)).then(() => notify('Turnos guardados.'), error => notify(error.message));
 }
 function refreshTotals() {
-  staff.forEach((_,person) => {
+  byId('stats').replaceChildren();
+  data.names.forEach((name,person) => {
     const worked = total(person);
     const difference = worked-Math.round(data.contracts[person]*60);
-    byId('total-'+person).textContent = hoursText(worked);
-    const balance = byId('balance-'+person);
-    balance.textContent = balanceText(difference);
-    balance.className = 'balance '+(difference>0?'extra':difference<0?'missing':'');
+    const card = document.createElement('article');
+    card.className = 'stat';
+    card.style.setProperty('--person',personAt(person).color);
+    card.innerHTML = '<button class="edit-person" aria-label="Editar '+escapeText(name)+'"><strong>'+escapeText(name)+'</strong> ✎</button>'+
+      '<div class="person-label">'+hoursText(worked)+' de '+hoursText(Math.round(data.contracts[person]*60))+'</div>'+
+      '<div class="balance '+(difference>0?'extra':difference<0?'missing':'')+'">'+balanceText(difference)+'</div>';
+    card.firstElementChild.onclick = () => openPersonEditor(person);
+    byId('stats').append(card);
   });
+  byId('add-person').disabled = data.names.length >= 20;
 }
-byId('stats').innerHTML = staff.map((person,index) =>
-  '<article class="stat" style="--person:'+person.color+'"><strong>'+person.name+'</strong>'+
-  '<div>Asignadas <b id="total-'+index+'"></b></div><label>Contrato <input type="number" min="0" max="168" step="any" id="contract-'+index+'" value="'+data.contracts[index]+'"> h</label>'+
-  '<div id="balance-'+index+'" aria-live="polite"></div></article>').join('');
-staff.forEach((_,person) => {
-  const input = byId('contract-'+person);
-  input.oninput = () => {
-    if (!input.value || !input.validity.valid) return;
-    data.contracts[person] = input.valueAsNumber;
-    refreshTotals();
-    save('Horas de contrato actualizadas.');
-  };
-  input.onblur = () => { input.value = data.contracts[person]; };
-});
+function openPersonEditor(person) {
+  editingPerson = person;
+  byId('person-title').textContent = person === undefined ? 'Agregar persona' : 'Editar persona';
+  byId('person-name').value = data.names[person] || '';
+  byId('person-hours').value = data.contracts[person] ?? '';
+  byId('person-dialog').showModal();
+}
+byId('add-person').onclick = () => openPersonEditor();
+byId('cancel-person').onclick = () => byId('person-dialog').close();
+byId('person-form').onsubmit = event => {
+  event.preventDefault();
+  const field = byId('person-name');
+  const name = field.value.trim();
+  if (!name) {
+    field.value = '';
+    field.reportValidity();
+    return;
+  }
+  const index = editingPerson ?? data.names.length;
+  data.names[index] = name;
+  data.contracts[index] = byId('person-hours').valueAsNumber;
+  save();
+  render();
+  byId('person-dialog').close();
+};
 const range = () => longDate.format(week)+' – '+longDate.format(plusDays(week,6));
 const during = (a,b) => minutes(a.start)<minutes(b.end) && minutes(b.start)<minutes(a.end);
 function assign(entry,id,start,end) {
   const slot = slotMap[id];
-  if (!start || !end || minutes(start)>=minutes(end) || start<slot.start || end>slot.end)
-    return 'Introduce un horario dentro de la franja '+slot.start+'–'+slot.end+'.';
+  if (!start || !end || minutes(start)>=minutes(end))
+    return 'La salida debe ser posterior a la entrada en el mismo día.';
   const proposal = {...entry,slot:id,start,end};
   if (entries().some(other => other!==entry && other.person===entry.person &&
       slotMap[other.slot].day===slot.day && during(proposal,other)))
@@ -131,7 +204,7 @@ function assign(entry,id,start,end) {
 }
 function openEditor(entry) {
   editing = entry;
-  byId('edit-person').textContent = staff[entry.person].name;
+  byId('edit-person').textContent = personAt(entry.person).name;
   byId('destination').value = entry.slot;
   byId('start').value = entry.start;
   byId('end').value = entry.end;
@@ -162,13 +235,13 @@ function render() {
       }
 
       current.forEach(entry => {
-        const person = staff[entry.person];
+        const person = personAt(entry.person);
         const chip = document.createElement('div');
         chip.className = 'entry';
         chip.draggable = true;
         chip.style.setProperty('--tint',person.tint);
-        chip.innerHTML = '<button class="edit">'+person.name+'<small>'+entry.start+'–'+entry.end+
-          '</small></button><button aria-label="Quitar turno de '+person.name+'">×</button>';
+        chip.innerHTML = '<button class="edit">'+escapeText(person.name)+'<small>'+entry.start+'–'+entry.end+
+          '</small></button><button aria-label="Quitar turno de '+escapeText(person.name)+'">×</button>';
         chip.firstElementChild.onclick = () => openEditor(entry);
         chip.lastElementChild.onclick = () => {
           entries().splice(entries().indexOf(entry),1);
@@ -206,7 +279,6 @@ function render() {
         if (!fullShift) {
           openEditor(entry);
           byId('destination').value = slot.id;
-          byId('destination').onchange();
           return;
         }
         const error = assign(entry,slot.id,slot.start,slot.end);
@@ -214,8 +286,8 @@ function render() {
       };
       const add = document.createElement('select');
       add.setAttribute('aria-label','Añadir persona el '+day+' a las '+slot.start);
-      const options = prefix => staff.map((person,i) =>
-        '<option value="'+prefix+i+'">'+person.name+'</option>').join('');
+      const options = prefix => data.names.map((name,i) =>
+        '<option value="'+prefix+i+'">'+escapeText(name)+'</option>').join('');
       add.innerHTML = '<option value="">+ Añadir persona</option>';
       if (needsSupport(slot)) {
         add.innerHTML += '<optgroup label="Turno completo · '+slot.start+'–'+slot.end+'">'+options('full:')+'</optgroup>'+
@@ -277,51 +349,54 @@ function makeImage() {
   const rowHeights = [0,1].map(period =>
     Math.max(130, ...slots.map((slot,i) => slot.period===period ? 60+groups[i].length*58 : 0)));
   const width = 1510;
-  const height = 362+rowHeights[0]+rowHeights[1];
+  const calendarTop = 269 + 105*(Math.ceil(data.names.length/3)-1);
+  const height = calendarTop+93+rowHeights[0]+rowHeights[1];
   canvas.width = width*2;
   canvas.height = height*2;
   const ctx = canvas.getContext('2d');
   ctx.scale(2,2);
   const rect = (x,y,w,h,color) => {ctx.fillStyle=color;ctx.fillRect(x,y,w,h);};
-  const text = (value,x,y,size,color='#173c34',weight=500) => {
+  const text = (value,x,y,size,color='#173c34',weight=500,maxWidth=width) => {
     ctx.fillStyle=color;
     ctx.font=weight+' '+size+'px system-ui, sans-serif';
-    ctx.fillText(value,x,y);
+    ctx.fillText(value,x,y,maxWidth);
   };
   rect(0,0,width,height,'#f6f3ed');
   rect(0,0,width,138,'#154f40');
   text('Turnos del local',38,67,46,'#fff',750);
   text(range(),40,106,23,'#d7eade');
   text('Cierre al público '+publicClose+' · Fin del turno '+shiftEnd,940,106,20,'#d7eade');
-  staff.forEach((person,i) => {
-    const x = 34+i*484;
+  data.names.forEach((_,i) => {
+    const person = personAt(i);
+    const x = 34+(i%3)*484;
+    const y = 105*Math.floor(i/3);
     const worked = total(i);
     const difference = worked-Math.round(data.contracts[i]*60);
-    rect(x,158,474,91,'#fff');
-    rect(x,158,474,5,person.color);
-    text(person.name,x+14,189,22,person.color,750);
-    text(hoursText(worked)+' asignadas · '+hoursText(Math.round(data.contracts[i]*60))+' de contrato',x+14,216,17);
-    text(balanceText(difference),x+14,239,16,difference<0?'#94510d':'#17624d',650);
+    rect(x,y+158,474,91,'#fff');
+    rect(x,y+158,474,5,person.color);
+    text(person.name,x+14,y+189,22,person.color,750,450);
+    text(hoursText(worked)+' asignadas · '+hoursText(Math.round(data.contracts[i]*60))+' de contrato',x+14,y+216,17);
+    text(balanceText(difference),x+14,y+239,16,difference<0?'#94510d':'#17624d',650);
   });
   days.forEach((day,i) => {
     const x = 34+i*208;
-    rect(x,269,194,height-298,i===0?'#efede7':'#ffffff');
-    rect(x,269,194,61,'#e4efe5');
-    text(day,x+12,295,22,'#173c34',700);
-    text(shortDate.format(plusDays(week,i)),x+12,318,17);
-    if (i===0) text('Cerrado',x+12,367,19);
+    rect(x,calendarTop,194,height-calendarTop-29,i===0?'#efede7':'#ffffff');
+    rect(x,calendarTop,194,61,'#e4efe5');
+    text(day,x+12,calendarTop+26,22,'#173c34',700);
+    text(shortDate.format(plusDays(week,i)),x+12,calendarTop+49,17);
+    if (i===0) text('Cerrado',x+12,calendarTop+98,19);
   });
   slots.forEach((slot,i) => {
     const x = 34+slot.day*208;
-    const y = 330+(slot.period ? rowHeights[0] : 0);
+    const y = calendarTop+61+(slot.period ? rowHeights[0] : 0);
     rect(x,y,194,1,'#dce5da');
     text(slot.start+' – '+slot.end,x+12,y+30,17,'#173c34',700);
     if (!groups[i].length) text('Sin asignar',x+12,y+65,16,'#52665e');
     groups[i].forEach((entry,index) => {
-      const person = staff[entry.person];
+      const person = personAt(entry.person);
       const top = y+42+index*58;
       rect(x+10,top,174,51,person.tint);
-      text(person.name,x+17,top+21,18,person.color,700);
+      text(person.name,x+17,top+21,18,person.color,700,160);
       text(entry.start+'–'+entry.end+' · '+hoursText(duration(entry)),x+17,top+42,13);
     });
   });
