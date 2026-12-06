@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turnos del local</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f3ed;color:#173c34;font:15px system-ui,sans-serif}main{max-width:1450px;margin:auto;padding:clamp(16px,4vw,48px)}header,.toolbar,.stats,.week-controls,.entry{display:flex;gap:12px;align-items:center}header,.toolbar{justify-content:space-between;flex-wrap:wrap}h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.06em;margin:0}p{margin:6px 0;color:#52665e}button,input,select{font:inherit;color:inherit;border:1px solid #cbd6cc;border-radius:8px;background:#fff;padding:8px;min-height:40px}button{cursor:pointer;font-weight:650}button:hover{background:#e8f1e8}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #087759;outline-offset:2px}.primary{background:#154f40;color:white;border:0;padding:12px 19px}.primary:hover{background:#216854}.toolbar{margin:24px 0 14px}.stats{position:sticky;top:0;z-index:2;background:#f6f3ed;align-items:stretch;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:8px 0}.stat,.day{background:#fff;border:1px solid #dce5da;border-radius:14px;overflow:hidden}.stat{padding:10px 14px;border-top:4px solid var(--person)}.stat strong{font-size:20px}.stat label{display:block;color:#52665e;font-size:13px}.stat input{min-height:32px;width:62px;padding:3px 5px}.balance{font-weight:650;font-size:13px}.extra{color:#17624d}.missing{color:#94510d}.grid{display:grid;grid-template-columns:repeat(7,minmax(145px,1fr));gap:10px;margin-top:12px}.day h2{margin:0;padding:12px;background:#e4efe5;font-size:16px}.day h2 small{display:block;font-weight:500}.day.closed{background:#efede7}.day.closed p{padding:6px 12px}.slot{padding:9px;min-height:107px;border-top:1px solid #e8eee7}.slot.over{background:#e1f4e8}.slot h3{margin:0;font-size:13px}.slot select{width:100%;margin-top:5px;font-size:13px}.entry{margin-top:6px;gap:2px;border-radius:7px;background:var(--tint);padding:2px}.entry button{border:0;background:transparent;padding:4px;min-height:35px;font-size:13px}.entry .edit{flex:1;text-align:left;overflow-wrap:anywhere}.entry small{display:block;font-weight:500}dialog{border:1px solid #cbd6cc;border-radius:16px;color:inherit;width:min(420px,calc(100% - 24px));padding:22px}dialog::backdrop{background:#102e2699}dialog h2{margin-top:0}dialog label{display:grid;gap:4px;margin:12px 0}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}#notice{min-height:1.5em;margin-top:10px}@media(max-width:1160px){.grid{grid-template-columns:repeat(4,minmax(145px,1fr))}}@media(max-width:740px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{gap:5px}.stat{padding:7px}.stat strong{font-size:16px}.balance{font-size:12px}.week-controls{flex-wrap:wrap}}
+.coverage{margin:5px 0;font-size:13px;font-weight:650}.coverage[data-ready="false"]{color:#94510d}.coverage[data-ready="true"]{color:#17624d}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>Turnos del local</h1><p>Cierre al público a las 20:30 · Fin del turno a las 20:45</p></div><button id="download" class="primary">Descargar imagen PNG</button></header>
+<div class="toolbar"><div class="week-controls"><button id="prev" aria-label="Semana anterior">←</button><input id="date" type="date" aria-label="Elegir una fecha de la semana"><button id="next" aria-label="Semana siguiente">→</button><button id="today">Esta semana</button></div><strong id="range"></strong></div>
+<section class="stats" id="stats" aria-label="Horas del equipo"></section>
+<p>Añade a una persona en cada franja. Arrastra su ficha para moverla o tócala para cambiar el turno y ajustar su horario. De viernes a domingo, el selector de la tarde incluye un refuerzo desde las 17:30.</p>
+<section class="grid" id="grid" aria-label="Cuadrante de lunes a domingo"></section>
+<p id="notice" role="status"></p>
+</main>
+<dialog id="editor">
+<form id="edit-form">
+<h2 id="edit-title">Editar turno</h2>
+<p id="edit-person"></p>
+<label>Franja<select id="destination"></select></label>
+<label>Desde <input id="start" type="time" required></label>
+<label>Hasta <input id="end" type="time" required></label>
+<p id="error" role="alert"></p>
+<div class="dialog-actions"><button type="button" id="cancel">Cancelar</button><button class="primary">Guardar turno</button></div>
+</form>
+</dialog>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const days = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+const staff = [
+  {name:'Macarena', hours:25, color:'#14715b', tint:'#dcefe5'},
+  {name:'Ale', hours:20, color:'#6a50a3', tint:'#eee7fb'},
+  {name:'Lorena', hours:15, color:'#a65a25', tint:'#faecd9'}
+];
+const publicClose = '20:30';
+const shiftEnd = '20:45';
+const slots = days.flatMap((_, day) => (day === 0 ? [] : day < 4 ?
+  [['10:30','14:00'],['16:00',shiftEnd]] : [['10:30','15:00'],['15:00',shiftEnd]])
+  .map(([start,end], period) => ({id:day + '-' + period, day, period, start, end})));
+const slotMap = Object.fromEntries(slots.map(slot => [slot.id, slot]));
+const minutes = time => Number(time.slice(0,2)) * 60 + Number(time.slice(3));
+const dateKey = date => [date.getFullYear(),date.getMonth()+1,date.getDate()].map(value => String(value).padStart(2,'0')).join('-');
+const plusDays = (date, offset) => new Date(date.getFullYear(),date.getMonth(),date.getDate()+offset,12);
+const monday = date => plusDays(date, -((date.getDay()+6)%7));
+const shortDate = new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'short'});
+const longDate = new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'long',year:'numeric'});
+function initialData() {
+  return {contracts:staff.map(person => person.hours), weeks:{}, contractsCorrected:true, closingShiftCorrected:true};
+}
+let data = initialData();
+let saveRemote;
+window.attachShiftStorage = (stored, persist) => {
+  data = stored || initialData();
+  saveRemote = persist;
+  staff.forEach((_,person) => { byId('contract-'+person).value = data.contracts[person]; });
+  render();
+};
+let week = monday(new Date());
+let editing, dragged;
+const entries = () => data.weeks[dateKey(week)] ??= [];
+const duration = entry => minutes(entry.end)-minutes(entry.start);
+const needsSupport = slot => slot.day >= 4 && slot.period === 1;
+const supportStart = '17:30';
+function coverageText(slot, shifts) {
+  const full = shifts.find(shift => shift.start === slot.start && shift.end === slot.end);
+  const support = shifts.some(shift => shift.person !== full?.person && shift.end === slot.end);
+  if (!full) return 'Falta el turno de las '+slot.start;
+  return support ? 'Turno y refuerzo cubiertos' : 'Falta el refuerzo';
+}
+
+const hoursText = amount => {
+  const abs = Math.abs(amount);
+  const hours = Math.floor(abs/60);
+  const remainder = abs%60;
+  return (hours ? hours+' h' : '') + (hours && remainder ? ' ' : '') +
+    (remainder ? remainder+' min' : hours ? '' : '0 h');
+};
+const total = person => entries().filter(entry => entry.person === person).reduce((sum,entry) => sum + duration(entry),0);
+const balanceText = amount => amount > 0 ? '+'+hoursText(amount)+' complementarias' :
+  amount < 0 ? 'Faltan '+hoursText(amount) : 'Horas cumplidas';
+const notify = message => {byId('notice').textContent = message;};
+function save() {
+  notify('Guardando cambios…');
+  saveRemote(structuredClone(data)).then(() => notify('Turnos guardados.'), error => notify(error.message));
+}
+function refreshTotals() {
+  staff.forEach((_,person) => {
+    const worked = total(person);
+    const difference = worked-Math.round(data.contracts[person]*60);
+    byId('total-'+person).textContent = hoursText(worked);
+    const balance = byId('balance-'+person);
+    balance.textContent = balanceText(difference);
+    balance.className = 'balance '+(difference>0?'extra':difference<0?'missing':'');
+  });
+}
+byId('stats').innerHTML = staff.map((person,index) =>
+  '<article class="stat" style="--person:'+person.color+'"><strong>'+person.name+'</strong>'+
+  '<div>Asignadas <b id="total-'+index+'"></b></div><label>Contrato <input type="number" min="0" max="168" step="any" id="contract-'+index+'" value="'+data.contracts[index]+'"> h</label>'+
+  '<div id="balance-'+index+'" aria-live="polite"></div></article>').join('');
+staff.forEach((_,person) => {
+  const input = byId('contract-'+person);
+  input.oninput = () => {
+    if (!input.value || !input.validity.valid) return;
+    data.contracts[person] = input.valueAsNumber;
+    refreshTotals();
+    save('Horas de contrato actualizadas.');
+  };
+  input.onblur = () => { input.value = data.contracts[person]; };
+});
+const range = () => longDate.format(week)+' – '+longDate.format(plusDays(week,6));
+const during = (a,b) => minutes(a.start)<minutes(b.end) && minutes(b.start)<minutes(a.end);
+function assign(entry,id,start,end) {
+  const slot = slotMap[id];
+  if (!start || !end || minutes(start)>=minutes(end) || start<slot.start || end>slot.end)
+    return 'Introduce un horario dentro de la franja '+slot.start+'–'+slot.end+'.';
+  const proposal = {...entry,slot:id,start,end};
+  if (entries().some(other => other!==entry && other.person===entry.person &&
+      slotMap[other.slot].day===slot.day && during(proposal,other)))
+    return 'Esa persona ya tiene un turno que coincide con ese horario.';
+  if (entries().includes(entry)) Object.assign(entry,proposal);
+  else entries().push(proposal);
+  save();
+  render();
+  return '';
+}
+function openEditor(entry) {
+  editing = entry;
+  byId('edit-person').textContent = staff[entry.person].name;
+  byId('destination').value = entry.slot;
+  byId('start').value = entry.start;
+  byId('end').value = entry.end;
+  byId('error').textContent = '';
+  byId('editor').showModal();
+}
+function render() {
+  byId('date').value = dateKey(week);
+  byId('range').textContent = range();
+  const grid = byId('grid');
+  grid.replaceChildren();
+  days.forEach((day,index) => {
+    const column = document.createElement('article');
+    column.className = 'day'+(index===0?' closed':'');
+    column.innerHTML = '<h2>'+day+'<small>'+shortDate.format(plusDays(week,index))+'</small></h2>';
+    if (index===0) column.innerHTML += '<p>Cerrado</p>';
+    slots.filter(slot => slot.day===index).forEach(slot => {
+      const block = document.createElement('div');
+      block.className = 'slot';
+      const current = entries().filter(entry => entry.slot===slot.id);
+      block.innerHTML = '<h3>'+slot.start+' – '+slot.end+'</h3>';
+      if (needsSupport(slot)) {
+        const coverage = document.createElement('p');
+        coverage.className = 'coverage';
+        coverage.textContent = coverageText(slot,current);
+        coverage.dataset.ready = String(!coverage.textContent.startsWith('Falta'));
+        block.append(coverage);
+      }
+
+      current.forEach(entry => {
+        const person = staff[entry.person];
+        const chip = document.createElement('div');
+        chip.className = 'entry';
+        chip.draggable = true;
+        chip.style.setProperty('--tint',person.tint);
+        chip.innerHTML = '<button class="edit">'+person.name+'<small>'+entry.start+'–'+entry.end+
+          '</small></button><button aria-label="Quitar turno de '+person.name+'">×</button>';
+        chip.firstElementChild.onclick = () => openEditor(entry);
+        chip.lastElementChild.onclick = () => {
+          entries().splice(entries().indexOf(entry),1);
+          save();
+          render();
+        };
+        chip.ondragstart = event => {
+          dragged = entry;
+          event.dataTransfer.setData('text/plain',person.name);
+          event.dataTransfer.effectAllowed = 'move';
+        };
+        chip.ondragend = () => {
+          dragged = null;
+          grid.querySelectorAll('.over').forEach(element => element.classList.remove('over'));
+        };
+        block.append(chip);
+      });
+      block.ondragover = event => {
+        if (!dragged) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        block.classList.add('over');
+      };
+      block.ondragleave = event => {
+        if (!block.contains(event.relatedTarget)) block.classList.remove('over');
+      };
+      block.ondrop = event => {
+        event.preventDefault();
+        block.classList.remove('over');
+        if (!dragged || dragged.slot===slot.id) return;
+        const entry = dragged;
+        dragged = null;
+        const source = slotMap[entry.slot];
+        const fullShift = entry.start===source.start && entry.end===source.end;
+        if (!fullShift) {
+          openEditor(entry);
+          byId('destination').value = slot.id;
+          byId('destination').onchange();
+          return;
+        }
+        const error = assign(entry,slot.id,slot.start,slot.end);
+        if (error) notify(error);
+      };
+      const add = document.createElement('select');
+      add.setAttribute('aria-label','Añadir persona el '+day+' a las '+slot.start);
+      const options = prefix => staff.map((person,i) =>
+        '<option value="'+prefix+i+'">'+person.name+'</option>').join('');
+      add.innerHTML = '<option value="">+ Añadir persona</option>';
+      if (needsSupport(slot)) {
+        add.innerHTML += '<optgroup label="Turno completo · '+slot.start+'–'+slot.end+'">'+options('full:')+'</optgroup>'+
+          '<optgroup label="Refuerzo · '+supportStart+'–'+slot.end+'">'+options('support:')+'</optgroup>';
+      } else {
+        add.innerHTML += options('full:');
+      }
+      add.onchange = () => {
+        if (add.value==='') return;
+        const [type,index] = add.value.split(':');
+        add.value = '';
+        const person = Number(index);
+        const start = type==='support' ? supportStart : slot.start;
+        const entry = {person,slot:slot.id,start,end:slot.end};
+        if (type==='support' || current.some(shift => shift.person===person)) {
+          openEditor(entry);
+          return;
+        }
+        const error = assign(entry,slot.id,start,slot.end);
+        if (error) notify(error);
+      };
+      block.append(add);
+      column.append(block);
+    });
+    grid.append(column);
+  });
+  refreshTotals();
+}
+byId('destination').innerHTML = slots.map(slot => '<option value="'+slot.id+'">'+days[slot.day]+' · '+slot.start+'–'+slot.end+'</option>').join('');
+byId('destination').onchange = () => {
+  const slot = slotMap[byId('destination').value];
+  byId('start').value = slot.start;
+  byId('end').value = slot.end;
+  byId('error').textContent = '';
+};
+byId('edit-form').onsubmit = event => {
+  event.preventDefault();
+  const error = assign(editing,byId('destination').value,byId('start').value,byId('end').value);
+  if (error) byId('error').textContent = error;
+  else byId('editor').close();
+};
+byId('cancel').onclick = () => byId('editor').close();
+function showWeek(date) {
+  week = monday(date);
+  render();
+  notify('');
+}
+byId('prev').onclick = () => showWeek(plusDays(week,-7));
+byId('next').onclick = () => showWeek(plusDays(week,7));
+byId('today').onclick = () => showWeek(new Date());
+byId('date').onchange = () => {
+  const value = byId('date').value;
+  if (value) showWeek(new Date(value+'T12:00:00'));
+};
+
+function makeImage() {
+  const canvas = document.createElement('canvas');
+  const groups = slots.map(slot => entries().filter(entry => entry.slot===slot.id));
+  const rowHeights = [0,1].map(period =>
+    Math.max(130, ...slots.map((slot,i) => slot.period===period ? 60+groups[i].length*58 : 0)));
+  const width = 1510;
+  const height = 362+rowHeights[0]+rowHeights[1];
+  canvas.width = width*2;
+  canvas.height = height*2;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(2,2);
+  const rect = (x,y,w,h,color) => {ctx.fillStyle=color;ctx.fillRect(x,y,w,h);};
+  const text = (value,x,y,size,color='#173c34',weight=500) => {
+    ctx.fillStyle=color;
+    ctx.font=weight+' '+size+'px system-ui, sans-serif';
+    ctx.fillText(value,x,y);
+  };
+  rect(0,0,width,height,'#f6f3ed');
+  rect(0,0,width,138,'#154f40');
+  text('Turnos del local',38,67,46,'#fff',750);
+  text(range(),40,106,23,'#d7eade');
+  text('Cierre al público '+publicClose+' · Fin del turno '+shiftEnd,940,106,20,'#d7eade');
+  staff.forEach((person,i) => {
+    const x = 34+i*484;
+    const worked = total(i);
+    const difference = worked-Math.round(data.contracts[i]*60);
+    rect(x,158,474,91,'#fff');
+    rect(x,158,474,5,person.color);
+    text(person.name,x+14,189,22,person.color,750);
+    text(hoursText(worked)+' asignadas · '+hoursText(Math.round(data.contracts[i]*60))+' de contrato',x+14,216,17);
+    text(balanceText(difference),x+14,239,16,difference<0?'#94510d':'#17624d',650);
+  });
+  days.forEach((day,i) => {
+    const x = 34+i*208;
+    rect(x,269,194,height-298,i===0?'#efede7':'#ffffff');
+    rect(x,269,194,61,'#e4efe5');
+    text(day,x+12,295,22,'#173c34',700);
+    text(shortDate.format(plusDays(week,i)),x+12,318,17);
+    if (i===0) text('Cerrado',x+12,367,19);
+  });
+  slots.forEach((slot,i) => {
+    const x = 34+slot.day*208;
+    const y = 330+(slot.period ? rowHeights[0] : 0);
+    rect(x,y,194,1,'#dce5da');
+    text(slot.start+' – '+slot.end,x+12,y+30,17,'#173c34',700);
+    if (!groups[i].length) text('Sin asignar',x+12,y+65,16,'#52665e');
+    groups[i].forEach((entry,index) => {
+      const person = staff[entry.person];
+      const top = y+42+index*58;
+      rect(x+10,top,174,51,person.tint);
+      text(person.name,x+17,top+21,18,person.color,700);
+      text(entry.start+'–'+entry.end+' · '+hoursText(duration(entry)),x+17,top+42,13);
+    });
+  });
+  return canvas;
+}
+byId('download').onclick = () => {
+  makeImage().toBlob(blob => {
+    if (!blob) { notify('No se pudo generar la imagen.'); return; }
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'Turnos_'+dateKey(week)+'.png';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url),30_000);
+    notify('Imagen del cuadrante preparada para descargar.');
+  },'image/png');
+};
+render();
+
+</script>
+</body>
+</html>

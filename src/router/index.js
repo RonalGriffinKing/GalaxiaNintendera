@@ -12,6 +12,11 @@ const isStudioBuild = import.meta.env.VITE_GALAXIA_STUDIO_BUILD === true
 
 const routes = [
   {
+    path: '/ruzafa-impresora/turnos',
+    name: 'ruzafa-shifts',
+    component: () => import('@/pages/RuzafaShiftsPage.vue')
+  },
+  {
     path: '/ruzafa-impresora/vacaciones/:local?',
     name: 'ruzafa-vacations',
     component: () => import('@/pages/RuzafaVacationsPage.vue')
