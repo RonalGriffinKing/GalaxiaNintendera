@@ -8,6 +8,7 @@ const respond = (statusCode, data) => ({
   body: JSON.stringify(data)
 })
 
+const keikUid = "II8CopgtzoaBE8L5gZUXDjZ7Bv52"
 const defaultNames = ['Macarena', 'Ale', 'Lorena']
 const clock = /^(?:[01]\d|2[0-3]):[0-5]\d$/
 
@@ -60,8 +61,11 @@ export function createShiftHandler({ verify, firestore }) {
     try {
       const db = firestore()
       const user = (await db.doc('users/' + identity.uid).get()).data()
-      if (user?.role !== 'admin' || user.isBlocked) return respond(403, { error: 'forbidden' })
-      const ref = db.doc('ruzafaShiftPlans/russafa')
+      const isKeik = identity.uid === keikUid
+      if (user?.isBlocked || (!isKeik && user?.role !== 'admin')) {
+        return respond(403, { error: 'forbidden' })
+      }
+      const ref = db.doc(isKeik ? 'ruzafaShiftPlans/keik' : 'ruzafaShiftPlans/russafa')
       if (event.httpMethod === 'GET') {
         return respond(200, (await ref.get()).data() || { revision: 0, plan: null })
       }

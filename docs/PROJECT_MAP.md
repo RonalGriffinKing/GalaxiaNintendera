@@ -21,7 +21,7 @@ Este mapa describe el código actual. GalaxiaNintendera-main despliega la web de
 - **Temas visuales:** `src/services/visualThemes.js`, `src/composables/useVisualThemes.js` y componentes `SocialThemeBackground.vue` o `SeasonalThemeDecor.vue` según el consumidor. Los estilos de presentación deben permanecer cerca del componente.
 - **Funciones públicas:** `netlify/public-functions` expone las entradas; `netlify/functions` y `netlify/functions/lib` contienen implementación compartida. `src/services/backendClient.js` y otros clientes de dominio hacen las llamadas desde Vue.
 
-- **Turnos de Ruzafa:** `/ruzafa-impresora/turnos` reutiliza el cuadrante semanal con exportación PNG. La función `ruzafa-shifts` verifica la sesión de Firebase y el rol de administración en servidor, y guarda el cuadrante en `ruzafaShiftPlans/russafa` con control de revisión. Usa las credenciales privadas de Firebase Admin del despliegue.
+- **Turnos de Ruzafa:** `/ruzafa-impresora/turnos` reutiliza el cuadrante semanal con exportación PNG. La función `ruzafa-shifts` verifica la sesión en Firebase y guarda con control de revisión. Administración usa `ruzafaShiftPlans/russafa`; la cuenta dedicada a Keik se valida por UID y usa `ruzafaShiftPlans/keik`. Usa las credenciales privadas de Firebase Admin del despliegue.
 
 ## Contratos y limpieza
 
