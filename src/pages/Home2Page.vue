@@ -23,6 +23,7 @@ import HomeWelcomeLoader from '@/components/home/HomeWelcomeLoader.vue'
 import { postCategoryLabels, normalizeCategory } from '@/services/postCategories'
 import { resolveProfileIcon, resolveProfileIconMeta } from '@/services/profileProgress'
 import { peekPublicPage, requestPublicPage } from '@/services/publicPageCache'
+import { publicPostNow } from '@/services/publicPostClock'
 import { getPublicPostsSnapshot } from '@/services/publicPosts'
 
 const router = useRouter()
@@ -142,7 +143,7 @@ const loadData = async () => {
       collection(db,'posts'),
       where('status','==','approved'),
       where('visibility','==','public'),
-      where('releaseAt','<=',Date.now()),
+      where('releaseAt','<=',publicPostNow()),
       orderBy('releaseAt','desc'),
       limit(100)
     ), { source: 'home' })

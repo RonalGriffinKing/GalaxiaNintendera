@@ -1,3 +1,4 @@
+import { publicPostNow } from '@/services/publicPostClock'
 import { collection, getDocs, limit, orderBy, query, where } from 'firebase/firestore'
 
 const publicPostDiagnostic = (data = {}) => {
@@ -12,7 +13,7 @@ const publicPostDiagnostic = (data = {}) => {
   }
 }
 
-export async function getPublicPostsSnapshot(postsQuery, { source, now = Date.now() } = {}) {
+export async function getPublicPostsSnapshot(postsQuery, { source, now = publicPostNow() } = {}) {
   const queryInfo = {
     source: source || 'unknown',
     filters: { status: 'approved', visibility: 'public', releaseAtLte: now }
@@ -44,13 +45,13 @@ export async function getPublicPostsSnapshot(postsQuery, { source, now = Date.no
   }
 }
 
-export const publicPostConstraints = (now = Date.now()) => [
+export const publicPostConstraints = (now = publicPostNow()) => [
   where('status', '==', 'approved'),
   where('visibility', '==', 'public'),
   where('releaseAt', '<=', now)
 ]
 
-export const publicPostsQuery = (db, { now = Date.now(), maxResults = 100, sort = 'desc', slug } = {}) => {
+export const publicPostsQuery = (db, { now = publicPostNow(), maxResults = 100, sort = 'desc', slug } = {}) => {
   const constraints = publicPostConstraints(now)
   if (slug) constraints.push(where('slug', '==', slug))
   constraints.push(orderBy('releaseAt', sort), limit(maxResults))

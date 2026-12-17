@@ -29,3 +29,7 @@ Este mapa describe el código actual. GalaxiaNintendera-main despliega la web de
 - Los campos sociales `social.slides[].backgroundMode` y `backgroundImageIndex` se consumen en Studio. La web pública no debe depender de ellos para mostrar el artículo.
 - La carpeta conserva componentes y páginas administrativos heredados. Su exclusión del router público y de las funciones desplegadas no prueba que sobren del repositorio: comprueba importaciones, pruebas, scripts y builds antes de eliminarlos.
 - Las páginas de vacaciones e impresora Ruzafa forman parte de rutas públicas específicas y quedan fuera de limpiezas generales.
+
+## Public post clock
+
+`src/services/publicPostClock.js` synchronizes with the same-origin HTTP Date before mounting the app. Home, listings and publicPosts queries use that cutoff rather than the visitor clock, preserving Firestore releaseAt/request.time checks. HEAD requests do not read user data; unavailable headers use a conservative 60-second local fallback. No rules or document changes.

@@ -17,6 +17,7 @@ import { categoryIcon, DEFAULT_POST_CATEGORIES, uniqueCategories, loadPostCatego
 import ProfileAvatar from '@/components/profile/ProfileAvatar.vue'
 import { featuredTeaserStyle } from '@/services/featuredTeaser'
 import { peekPublicPage, isPublicPageFresh, storePublicPage } from '@/services/publicPageCache'
+import { publicPostNow } from '@/services/publicPostClock'
 import { getPublicPostsSnapshot } from '@/services/publicPosts'
 
 const route = useRoute()
@@ -203,7 +204,7 @@ const loadMorePosts = async ({ requestId = loadRequestId, fillPage = false, repl
       const constraints = [
         where('status', '==', 'approved'),
         where('visibility', '==', 'public'),
-        where('releaseAt', '<=', Date.now()),
+        where('releaseAt', '<=', publicPostNow()),
         orderBy('releaseAt', direction),
         limit(FETCH_BATCH_SIZE)
       ]
