@@ -22,6 +22,15 @@ body {
   overflow-x: hidden;
 }
 
+html:has(> body > #app [data-petit-route]) {
+  --app-bg: #faf7ed;
+  color-scheme: light;
+}
+
+html:has(> body > #app [data-petit-route] [data-petit-theme="forest"]) {
+  --app-bg: #eff3e8;
+}
+
 /* Shared sizing rules for nested grids, forms and administrative surfaces. */
 *, *::before, *::after { box-sizing: border-box; }
 input, textarea, select { min-width: 0; max-width: 100%; }

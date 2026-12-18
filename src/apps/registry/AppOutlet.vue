@@ -4,6 +4,7 @@ import { isWithinWindow, readAvailability, resolveAccess } from './availability.
 import { validateEntry } from './contract.js'
 import { appRuntime, appRuntimeKey } from './runtime.js'
 import AppScope from './AppScope.vue'
+import { portalIcons } from '../portal/portalIcons.js'
 
 const props = defineProps({
   appId: { type: String, default: '' },
@@ -11,6 +12,7 @@ const props = defineProps({
 })
 
 const runtime = inject(appRuntimeKey, appRuntime)
+const isPetit = computed(() => props.appId === 'petit-galaxy')
 const manifest = computed(() => runtime.registry.get(props.appId))
 const availability = computed(() => readAvailability(runtime.registry, runtime.config.value))
 const config = computed(() => availability.value.apps.get(props.appId))
@@ -34,7 +36,7 @@ watch(config, (value, _, onCleanup) => {
 const needsIdentity = computed(() => config.value?.state === 'enabled' && isWithinWindow(config.value, now.value)
   && manifest.value && Object.entries(manifest.value.dependencies).every(([key, version]) => runtime.core[key] === version))
 
-watch(needsIdentity, (observe, _, onCleanup) => {
+watch([needsIdentity, retry], ([observe], _, onCleanup) => {
   identity.value = { status: 'pending' }
   if (!observe) return
   let active = true
@@ -116,7 +118,7 @@ const metadata = computed(() => Object.freeze({
 </script>
 
 <template>
-  <div class="apps-route">
+  <div class="apps-route" :data-petit-route="isPetit ? '' : undefined">
     <AppScope
       v-if="status === 'ready'"
       :key="metadata.id"
@@ -127,11 +129,17 @@ const metadata = computed(() => Object.freeze({
       @failure="failed = true"
     />
     <main v-else class="apps-status" :data-app-status="status">
-      <h1>Galaxia Apps</h1>
-      <p role="status">{{ statuses[status] }}</p>
-      <button v-if="status === 'failed'" type="button" @click="retry++">Reintentar</button>
-      <RouterLink v-if="status === 'unauthorized' && identity.status === 'anonymous'" :to="{ path: '/login', query: { redirect: metadata.basePath } }">Iniciar sesión</RouterLink>
-      <RouterLink to="/">Volver a Galaxia Nintendera</RouterLink>
+      <div class="apps-status-content">
+        <img v-if="isPetit" :src="portalIcons['petit-planet']" width="72" height="72" alt="">
+        <h1>{{ isPetit ? 'Petit Galaxy' : 'Galaxia Apps' }}</h1>
+        <p role="status">{{ statuses[status] }}</p>
+        <progress v-if="isPetit && (status === 'checking' || status === 'loading')" aria-label="Cargando Petit Galaxy"></progress>
+        <div class="apps-status-actions">
+          <button v-if="status === 'failed' || (isPetit && status === 'unavailable')" type="button" @click="retry++">Reintentar</button>
+          <RouterLink v-if="status === 'unauthorized' && identity.status === 'anonymous'" :to="{ path: '/login', query: { redirect: metadata.basePath } }">Iniciar sesión</RouterLink>
+          <RouterLink to="/">Volver a Galaxia Nintendera</RouterLink>
+        </div>
+      </div>
     </main>
   </div>
 </template>
@@ -146,7 +154,30 @@ const metadata = computed(() => Object.freeze({
   padding: 2rem;
   color: #ece9fa;
 }
-.apps-status a {
-  text-decoration: underline;
+.apps-status-content { display: grid; justify-items: start; gap: .85rem; }
+.apps-status-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.apps-status a { text-decoration: underline; }
+[data-petit-route] .apps-status {
+  background: #faf7ed;
+  color: #514638;
+  grid-template-columns: minmax(0, 27rem);
+  justify-items: stretch;
+  padding: clamp(1rem, 5vw, 2rem);
+}
+[data-petit-route] .apps-status-content {
+  width: 100%;
+  padding: clamp(1.25rem, 6vw, 2rem);
+  border: 1px solid #dcd3bf;
+  border-radius: 26px;
+  background: #fffcf5;
+  box-shadow: 0 12px 30px #51463812;
+}
+[data-petit-route] .apps-status h1 { margin: 0; font: 800 2rem/1.1 system-ui, sans-serif; }
+[data-petit-route] .apps-status p { margin: 0; }
+[data-petit-route] .apps-status progress { width: 100%; height: .6rem; accent-color: #57754a; }
+[data-petit-route] .apps-status-actions > * {
+  display: inline-flex; align-items: center; min-height: 44px; padding: .45rem .8rem;
+  border: 1px solid #a7987e; border-radius: 14px; color: inherit; background: #f0ead8;
+  text-decoration: none; font-weight: 700;
 }
 </style>

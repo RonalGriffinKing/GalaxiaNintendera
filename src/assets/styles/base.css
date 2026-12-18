@@ -70,6 +70,15 @@ body {
     padding-bottom: calc(70px + var(--safe-bottom, 0px));
   }
 
+  /* Petit has its own fixed navigation and reserves its space inside the layout. */
+  body:has(> #app [data-petit-route]) {
+    padding-bottom: 0;
+  }
+
+  html:has(> body > #app [data-petit-route]) {
+    overscroll-behavior-y: none;
+  }
+
   body.auth-page-open {
     overflow: hidden;
     padding-bottom: 0;

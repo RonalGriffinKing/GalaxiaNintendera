@@ -53,7 +53,8 @@ const hideLoader = () => {
 onMounted(() => {
   removeBeforeGuard = router.beforeEach((to, from) => {
     const isQueryOnlyNavigation = to.path === from.path
-    const canUseFullScreenLoader = to.fullPath !== from.fullPath && !isQueryOnlyNavigation
+    const opensPetit = to.name === 'galaxia-app' && to.params.appId === 'petit-galaxy'
+    const canUseFullScreenLoader = !opensPetit && to.fullPath !== from.fullPath && !isQueryOnlyNavigation
     if (canUseFullScreenLoader) showLoader()
     return true
   })
@@ -154,6 +155,18 @@ onUnmounted(() => {
   filter: blur(6px);
   opacity: 0;
   transform: translateY(-6px);
+}
+
+[data-petit-route].route-page-enter-active,
+[data-petit-route].route-page-leave-active {
+  transition: none;
+}
+
+[data-petit-route].route-page-enter-from,
+[data-petit-route].route-page-leave-to {
+  opacity: 1;
+  filter: none;
+  transform: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
