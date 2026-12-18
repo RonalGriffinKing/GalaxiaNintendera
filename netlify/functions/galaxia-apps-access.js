@@ -52,7 +52,7 @@ function adminApp() {
   const name = 'galaxia-apps-access'
   const existing = getApps().find(app => app.name === name)
   if (existing) return existing
-  const serviceAccount = process.env.FIREBASE_ADMIN_SERVICE_ACCOUNT
+  const serviceAccount = process.env.GALAXIA_APPS_FIREBASE_ADMIN_SERVICE_ACCOUNT || process.env.FIREBASE_ADMIN_SERVICE_ACCOUNT
   return initializeApp({
     projectId: process.env.FIREBASE_PROJECT_ID,
     credential: serviceAccount ? cert(JSON.parse(serviceAccount)) : applicationDefault()
