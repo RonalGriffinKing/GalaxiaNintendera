@@ -1,6 +1,6 @@
 <script setup>
 import { communityPath, resolveCommunityRoute } from '@/services/communityRoutes'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { collection, getDocs } from 'firebase/firestore'
 import { db } from '@/firebase'
@@ -12,11 +12,25 @@ import MobileNavigationHint from '@/components/shared/MobileNavigationHint.vue'
 import { defaultLogoUrl } from '@/constants/assets'
 import { publicChromeLoading, publicNavigationOverlayOpen, publicReadingControlsHidden, publicReadingHeaderHidden } from '@/composables/usePublicChromeLoading'
 
+import { usePortal } from '@/apps/portal/usePortal'
+import { journey, travel } from '@/apps/portal/journey'
+
+const GalaxiaPortal = defineAsyncComponent(() => import('@/apps/portal/GalaxiaPortal.vue'))
 const OFFICIAL_COMMUNITY_ID = 'galaxia-oficial'
 const COMMUNITY_FAVORITES_KEY = 'galaxia-community-favorites'
 
 const route = useRoute()
 const router = useRouter()
+const featuredApp = usePortal()
+const hub = ref(null)
+const portalError = ref(false)
+const portalNavigation = computed(() => Boolean(featuredApp.value && !isWorkspace.value))
+const openHub = () => hub.value?.openHub('communities')
+async function openFeatured(app) {
+  if (app.id !== featuredApp.value?.id) return
+  portalError.value = false
+  if (await travel(router, app.basePath, { motion: app.motion }) === false) portalError.value = true
+}
 const communities = ref([])
 const favoriteCommunityIds = ref([])
 const isWorkspace = computed(() => Boolean(route.meta.workspace))
@@ -123,7 +137,7 @@ watch(() => [route.path, route.query.id], ensureOfficialCommunityRoute)
     :class="{ 'workspace-layout': isWorkspace, 'reading-controls-hidden': publicReadingHeaderHidden }"
     :style="layoutStyle"
   >
-    <PublicNavbar />
+    <PublicNavbar :portal-enabled="portalNavigation" :hub-navigation="portalNavigation && featuredApp?.navigation === 'portal'" :hub-open="hub?.open" @open-hub="openHub" />
     <MobileNavigationHint />
     <router-view v-slot="{ Component, route: viewRoute }">
       <Transition name="page-soft" mode="out-in">
@@ -132,6 +146,8 @@ watch(() => [route.path, route.query.id], ensureOfficialCommunityRoute)
     </router-view>
     <SiteFooter v-if="showSiteFooter" />
     <div class="public-floating-controls" :class="{ suppressed: publicReadingControlsHidden }" v-show="!publicChromeLoading && !publicNavigationOverlayOpen" :inert="publicChromeLoading || publicNavigationOverlayOpen || publicReadingControlsHidden || undefined"><GalaxiaHub
+      ref="hub"
+      :hide-orb="portalNavigation"
       :official-community="officialCommunity"
       :favorite-communities="favoriteCommunities"
       :suggested-communities="suggestedCommunities"
@@ -142,6 +158,8 @@ watch(() => [route.path, route.query.id], ensureOfficialCommunityRoute)
       @toggle-favorite="toggleFavoriteCommunity"
       @open-explore="openExplore"
     />
+    <GalaxiaPortal v-if="portalNavigation" :app="featuredApp" :busy="Boolean(journey)" @travel="openFeatured" />
+    <p v-if="portalError" class="portal-load-error" role="status">No se pudo abrir la aplicación. Inténtalo de nuevo.</p>
     <DirectChatBubble /></div>
   </div>
 </template>
@@ -235,6 +253,7 @@ watch(() => [route.path, route.query.id], ensureOfficialCommunityRoute)
 </style>
 
 <style scoped>
+.portal-load-error { position: fixed; right: 16px; bottom: calc(var(--public-floating-bottom) + 70px); z-index: 910; background: #281750; color: white; padding: 10px 14px; border-radius: 12px; }
 .public-floating-controls { transition: opacity .22s ease, visibility .22s; }
 .public-floating-controls.suppressed { opacity: 0; visibility: hidden; pointer-events: none; }
 .reading-controls-hidden :deep(.article-section-rail) { top: calc(12px + env(safe-area-inset-top, 0px)); }

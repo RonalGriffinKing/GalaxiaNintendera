@@ -1,5 +1,7 @@
 <script setup>
-import { onMounted, onUnmounted } from 'vue'
+import { defineAsyncComponent, onMounted, onUnmounted } from 'vue'
+import { journey } from '@/apps/portal/journey'
+const OrbitJourney = defineAsyncComponent(() => import('@/apps/portal/OrbitJourney.vue'))
 import { useRouter } from 'vue-router'
 import GalaxyLoader from '@/components/shared/GalaxyLoader.vue'
 import { publicRouteLoading } from '@/composables/usePublicChromeLoading'
@@ -86,12 +88,13 @@ onUnmounted(() => {
   </router-view>
 
   <Transition name="global-loader">
-    <section v-if="isRouteLoading" class="global-loader-screen">
+    <section v-if="isRouteLoading && !journey" class="global-loader-screen">
       <GalaxyLoader
         quiet
       />
     </section>
   </Transition>
+  <OrbitJourney v-if="journey" :direction="journey.direction" />
 </template>
 
 <style scoped>

@@ -24,6 +24,8 @@ import {
   QUICK_THREAD_TOPIC_ICONS,
 } from '@/constants/nav'
 
+const props = defineProps({ portalEnabled: Boolean, hubNavigation: Boolean, hubOpen: Boolean })
+const emit = defineEmits(['open-hub'])
 const router = useRouter()
 const route = useRoute()
 const menuOpen = ref(false)
@@ -174,8 +176,9 @@ const bottomNavClass = computed(() => ({
 }))
 const activeBottomIndex = computed(() => {
   if (route.path.startsWith('/perfil') || accountMenuOpen.value) return 4
+  if (props.hubNavigation && props.hubOpen) return 3
   const index = bottomNavItems.value.findIndex(item => isActivePath(item.to))
-  if (index < 0) return 0
+  if (index < 0 || (props.hubNavigation && index === 2)) return 0
   return index < 2 ? index : index + 1
 })
 const bottomNavStyle = computed(() => ({
@@ -956,7 +959,10 @@ onUnmounted(() => {
         </button>
       </div>
 
+      <RouterLink v-if="hubNavigation" to="/eventos" class="portal-mobile-events" active-class="active">Eventos</RouterLink>
+      <button v-else-if="portalEnabled" type="button" class="portal-mobile-events" :aria-expanded="hubOpen" @click="emit('open-hub')">Hub</button>
       <div class="public-links">
+        <button v-if="portalEnabled" class="public-nav-link" type="button" :aria-expanded="hubOpen" @click="emit('open-hub')">Hub</button>
         <button
           v-for="link in links"
           :key="link.label"
@@ -1263,8 +1269,9 @@ onUnmounted(() => {
 
         <button class="bottom-search-btn" type="button" aria-label="Buscar noticias" :aria-expanded="searchOpen" @click="toggleSearch"><span class="bottom-search-orb"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></span><span>Buscar</span></button>
 
+        <button v-if="hubNavigation" type="button" :class="{ active: hubOpen }" :aria-expanded="hubOpen" @click="emit('open-hub')"><i class="fas fa-users" aria-hidden="true"></i><span>Hub</span></button>
         <button
-          v-for="item in bottomNavItems.slice(2)"
+          v-for="item in (hubNavigation ? [] : bottomNavItems.slice(2))"
           :key="item.label"
           type="button"
           :class="{ active: isActivePath(item.to) }"
@@ -1298,6 +1305,11 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.portal-mobile-events { display: none; }
+@media (max-width: 859px) {
+  .portal-mobile-events { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 8px; color: #f0defe; font-weight: 700; font-size: .79rem; white-space: nowrap; }
+  .portal-mobile-events.active { text-decoration: underline; }
+}
 .public-nav {
   background: #050816;
   border-bottom: 1px solid rgba(255,255,255,0.1);

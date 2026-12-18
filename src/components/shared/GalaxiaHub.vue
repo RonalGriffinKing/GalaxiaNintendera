@@ -17,7 +17,8 @@ const props = defineProps({
   suggestedCommunities: { type: Array, default: () => [] },
   allCommunities: { type: Array, default: () => [] },
   activeCommunityId: { type: String, default: '' },
-  showCommunityAccess: { type: Boolean, default: true }
+  showCommunityAccess: { type: Boolean, default: true },
+  hideOrb: Boolean
 })
 
 const emit = defineEmits(['open-community', 'toggle-favorite', 'open-explore'])
@@ -200,6 +201,8 @@ const openHub = (tab = iconCycle.value.key) => {
   activeTab.value = ['communities', 'chat'].includes(tab) ? tab : 'communities'
   open.value = true
 }
+
+defineExpose({ openHub, open })
 
 const closeHub = () => {
   open.value = false
@@ -626,7 +629,7 @@ onUnmounted(() => {
 
 <template>
   <div class="galaxia-hub-root" :class="{ open }" :style="{ '--hub-keyboard-offset': `${keyboardOffset}px` }">
-    <button class="galaxia-hub-orb" :class="[`mode-${iconCycle.key}`, { unread: unreadCount }]" type="button" @click="openHub()">
+    <button v-if="!hideOrb" class="galaxia-hub-orb" aria-label="Abrir Galaxia Hub" :class="[`mode-${iconCycle.key}`, { unread: unreadCount }]" type="button" @click="openHub()">
       <span class="hub-orb-glow"></span>
       <Transition name="hub-icon" mode="out-in">
         <i :key="iconCycle.key" :class="iconCycle.icon"></i>

@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { appsRoute } from '@/apps/registry/route'
 
 import { managementDestination } from '@/services/managementNavigation'
 import Home from '@/pages/Home2Page.vue'
@@ -168,6 +169,7 @@ const routes = [
     { path: '/dashboard', redirect: '/' },
     { path: '/editor', redirect: '/' }
   ]),
+  ...(!isStudioBuild ? [appsRoute] : []),
   { path: '/overlay/:id', component: OverlayView },
   { path: '/login', component: isStudioBuild ? () => import('@/pages/StudioLoginPage.vue') : () => import('@/pages/LoginPage.vue') },
   { path: '/:pathMatch(.*)*', redirect: isStudioBuild ? '/admin/dashboard' : '/' }
@@ -231,6 +233,7 @@ router.beforeEach(async (to) => {
   }
 
   if (
+    to.name === appsRoute.name ||
     publicRoutes.includes(to.path) ||
     publicPrefixes.some(prefix => to.path.startsWith(prefix))
   ) {

@@ -11,6 +11,8 @@ Este mapa describe el código actual. GalaxiaNintendera-main despliega la web de
 
 ## Dónde cambiar cada función
 
+- **Galaxia Apps:** la ruta pública dedicada vive en `src/apps/registry/route.js`. El outlet valida disponibilidad y sesión y monta exclusivamente módulos registrados. El Portal configurable usa src/apps/portal y la navegación pública existente. La primera entrada visual es `src/apps/petit-galaxy/manifest.js`, cerrada por defecto. Studio conserva la documentación de integración en su carpeta `docs/galaxia-apps`.
+
 - **Portada, noticias y búsqueda:** `src/pages/Home2Page.vue`, `CategoryPage.vue`, `SearchResultsPage.vue`; tarjetas y hero en `src/components/home`; lógica de destacados en `src/services/homeHero.js`.
 - **Lector de posts:** `src/pages/PostPage.vue` y `src/components/posts/Reader*`, `ArticleHighlight.vue`, `PostCinematicHero.vue`, `SectionImageGallery.vue`. `src/services/postSectionGames.js` normaliza secciones y juegos; `src/services/sectionGallery.js` preserva una imagen principal y hasta dos adicionales. Actualiza Studio y las pruebas de ambos proyectos si cambias ese contrato.
 - **Páginas CMS y legales:** `src/pages/SitePage.vue`, componentes de `src/components/sitePages` y `src/services/sitePages.js`. Studio crea y edita estos documentos.
