@@ -8,6 +8,11 @@ export const adminPreviewConfig = Object.freeze({
 })
 
 export async function verifyAdminPreview(signal) {
-  const response = await backendRequest('galaxia-apps-access', { authenticated: true, signal })
-  return response.allowed === true
+  const request = options => backendRequest('galaxia-apps-access', { authenticated: true, signal, ...options })
+  try {
+    return (await request()).allowed === true
+  } catch (error) {
+    if (signal?.aborted || !['session-expired', 'invalid-token'].includes(error?.message)) throw error
+    return (await request({ forceRefresh: true })).allowed === true
+  }
 }

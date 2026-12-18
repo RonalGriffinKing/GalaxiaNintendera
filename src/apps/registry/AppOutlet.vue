@@ -75,13 +75,16 @@ watch([manifest, access, userId, retry], async ([installed, status], _, onCleanu
   const controller = new AbortController()
   onCleanup(() => { active = false; controller.abort() })
   if (runtime.authorizeAdminPreview && config.value?.audience === 'admin') {
+    const timeout = setTimeout(() => controller.abort(), 15000)
     try {
-      const allowed = await runtime.authorizeAdminPreview(AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]))
+      const allowed = await runtime.authorizeAdminPreview(controller.signal)
       if (!active) return
       if (!allowed) { previewError.value = 'unauthorized'; return }
     } catch (error) {
       if (active) previewError.value = error?.message === 'forbidden' ? 'unauthorized' : 'unavailable'
       return
+    } finally {
+      clearTimeout(timeout)
     }
   }
   try {

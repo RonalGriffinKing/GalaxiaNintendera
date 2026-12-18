@@ -1,6 +1,6 @@
 import { applicationDefault, cert, getApps, initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
-import { getFirestore } from 'firebase-admin/firestore'
+import { initializeFirestore } from 'firebase-admin/firestore'
 
 const respond = (statusCode, body) => ({
   statusCode,
@@ -8,7 +8,17 @@ const respond = (statusCode, body) => ({
   body: JSON.stringify(body)
 })
 
-export function createAppsAccessHandler({ verify, readProfile }) {
+const invalidSession = new Set(['auth/argument-error', 'auth/invalid-id-token', 'auth/id-token-expired', 'auth/id-token-revoked', 'auth/user-disabled', 'auth/user-not-found'])
+
+function logFailure(stage, error) {
+  const code = error?.code
+  console.warn('galaxia-apps-access', {
+    stage,
+    code: typeof code === 'number' || (typeof code === 'string' && /^[a-z0-9/_-]{1,60}$/i.test(code)) ? code : 'unspecified'
+  })
+}
+
+export function createAppsAccessHandler({ verify, readProfile, onFailure = () => {} }) {
   return async event => {
     if (event.httpMethod !== 'GET') return respond(405, { error: 'method-not-allowed' })
     const token = (event.headers?.authorization || event.headers?.Authorization || '').match(/^Bearer (\S+)$/)?.[1]
@@ -16,8 +26,12 @@ export function createAppsAccessHandler({ verify, readProfile }) {
     let account
     try {
       account = await verify(token)
-    } catch {
-      return respond(401, { error: 'invalid-token' })
+    } catch (error) {
+      if (invalidSession.has(error?.code)) {
+        return respond(401, { error: error.code === 'auth/id-token-expired' ? 'session-expired' : 'invalid-token' })
+      }
+      onFailure('verify-token', error)
+      return respond(503, { error: 'app-access-unavailable' })
     }
     if (!account?.uid || account.email_verified !== true) return respond(403, { error: 'forbidden' })
 
@@ -27,7 +41,8 @@ export function createAppsAccessHandler({ verify, readProfile }) {
         return respond(403, { error: 'forbidden' })
       }
       return respond(200, { allowed: true })
-    } catch {
+    } catch (error) {
+      onFailure('read-profile', error)
       return respond(503, { error: 'app-access-unavailable' })
     }
   }
@@ -46,5 +61,6 @@ function adminApp() {
 
 export const handler = createAppsAccessHandler({
   verify: token => getAuth(adminApp()).verifyIdToken(token, true),
-  readProfile: async uid => (await getFirestore(adminApp()).collection('users').doc(uid).get()).data()
+  readProfile: async uid => (await initializeFirestore(adminApp(), { preferRest: true }).collection('users').doc(uid).get()).data(),
+  onFailure: logFailure
 })

@@ -20,7 +20,7 @@ export function backendFunctionUrl(name, query) {
   return url.toString()
 }
 
-export async function backendRequest(name, { method = 'GET', query, body, authenticated = false, signal, headers = {} } = {}) {
+export async function backendRequest(name, { method = 'GET', query, body, authenticated = false, forceRefresh = false, signal, headers = {} } = {}) {
   const requestHeaders = { ...headers }
   const hasHeader = name => Object.keys(requestHeaders).some(key => key.toLowerCase() === name.toLowerCase())
   const setHeader = (name, value) => { const old = Object.keys(requestHeaders).find(key => key.toLowerCase() === name.toLowerCase()); requestHeaders[old || name] = value }
@@ -29,7 +29,7 @@ export async function backendRequest(name, { method = 'GET', query, body, authen
     const user = auth.currentUser
     if (!user) throw new Error('authentication-required')
     let token
-    try { token = await user.getIdToken() } catch { throw new Error('session-expired') }
+    try { token = await (forceRefresh ? user.getIdToken(true) : user.getIdToken()) } catch { throw new Error('session-expired') }
     setHeader('Authorization', `Bearer ${token}`)
   }
   let response

@@ -43,7 +43,7 @@ it.each([
 
 it('rejects missing and revoked credentials and unverified email before reading a role', async () => {
   const readProfile = vi.fn()
-  const verify = vi.fn().mockRejectedValueOnce(Error('revoked')).mockResolvedValueOnce({ uid: 'actor', email_verified: false })
+  const verify = vi.fn().mockRejectedValueOnce(Object.assign(Error('revoked'), { code: 'auth/id-token-revoked' })).mockResolvedValueOnce({ uid: 'actor', email_verified: false })
   const handler = createAppsAccessHandler({ verify, readProfile })
   expect((await handler({ httpMethod: 'POST' })).statusCode).toBe(405)
   expect((await handler({ httpMethod: 'GET' })).statusCode).toBe(401)
@@ -63,4 +63,35 @@ it('fails closed if the profile lookup or response fails', async () => {
   expect(await verifyAdminPreview(signal)).toBe(false)
   expect(await verifyAdminPreview(signal)).toBe(true)
   expect(backendRequest).toHaveBeenCalledWith('galaxia-apps-access', { authenticated: true, signal })
+})
+
+it('renews an expired session once and repeats the server check', async () => {
+  const request = vi.mocked(backendRequest)
+  request.mockClear()
+  request.mockRejectedValueOnce(Error('session-expired')).mockResolvedValueOnce({ allowed: true })
+  const signal = new AbortController().signal
+  await expect(verifyAdminPreview(signal)).resolves.toBe(true)
+  expect(request).toHaveBeenNthCalledWith(1, 'galaxia-apps-access', { authenticated: true, signal })
+  expect(request).toHaveBeenNthCalledWith(2, 'galaxia-apps-access', { authenticated: true, signal, forceRefresh: true })
+})
+
+it('does not retry or accept a role denial', async () => {
+  const request = vi.mocked(backendRequest)
+  request.mockClear()
+  request.mockRejectedValueOnce(Error('forbidden'))
+  await expect(verifyAdminPreview(new AbortController().signal)).rejects.toThrow('forbidden')
+  expect(request).toHaveBeenCalledOnce()
+})
+
+it('distinguishes an expired session from failures in Firebase', async () => {
+  const onFailure = vi.fn()
+  const readProfile = vi.fn()
+  const verify = vi.fn()
+    .mockRejectedValueOnce(Object.assign(Error('expired'), { code: 'auth/id-token-expired' }))
+    .mockRejectedValueOnce(Object.assign(Error('unavailable'), { code: 'auth/internal-error' }))
+  const handler = createAppsAccessHandler({ verify, readProfile, onFailure })
+  expect(JSON.parse((await handler(request)).body).error).toBe('session-expired')
+  expect((await handler(request)).statusCode).toBe(503)
+  expect(onFailure).toHaveBeenCalledExactlyOnceWith('verify-token', expect.objectContaining({ code: 'auth/internal-error' }))
+  expect(readProfile).not.toHaveBeenCalled()
 })

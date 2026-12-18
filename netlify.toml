@@ -6,6 +6,7 @@
   directory = "netlify/public-functions"
 
 [functions."galaxia-apps-access"]
+  node_bundler = "esbuild"
   external_node_modules = ["firebase-admin", "@google-cloud/firestore"]
 
 [functions."profile-progress"]
