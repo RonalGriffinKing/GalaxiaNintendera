@@ -11,7 +11,10 @@ import { resolveProfileIcon, resolveProfileIconMeta } from '@/services/profilePr
 import { resolveAssetUrl } from '@/constants/assets'
 import officialLogo from '@/iconos/logo.png'
 
+import { portalIcons } from '@/apps/portal/portalIcons.js'
+
 const props = defineProps({
+  previewApp: { type: Object, default: null },
   officialCommunity: { type: Object, default: null },
   favoriteCommunities: { type: Array, default: () => [] },
   suggestedCommunities: { type: Array, default: () => [] },
@@ -628,7 +631,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="galaxia-hub-root" :class="{ open }" :style="{ '--hub-keyboard-offset': `${keyboardOffset}px` }">
+  <div class="galaxia-hub-root" :class="{ open, 'has-app-preview': previewApp && !hideOrb }" :style="{ '--hub-keyboard-offset': `${keyboardOffset}px` }">
     <button v-if="!hideOrb" class="galaxia-hub-orb" aria-label="Abrir Galaxia Hub" :class="[`mode-${iconCycle.key}`, { unread: unreadCount }]" type="button" @click="openHub()">
       <span class="hub-orb-glow"></span>
       <Transition name="hub-icon" mode="out-in">
@@ -636,6 +639,11 @@ onUnmounted(() => {
       </Transition>
       <strong v-if="unreadCount">{{ unreadCount }}</strong>
     </button>
+
+    <RouterLink v-if="previewApp && !hideOrb" v-show="!open" class="hub-app-preview" :to="previewApp.basePath" :aria-label="previewApp.name" :title="previewApp.name">
+      <img v-if="portalIcons[previewApp.icon]" :src="portalIcons[previewApp.icon]" alt="" width="34" height="34">
+      <span v-else>{{ previewApp.name }}</span>
+    </RouterLink>
 
     <Transition name="hub-backdrop">
       <button v-if="open" class="hub-backdrop" type="button" aria-label="Cerrar Galaxia Hub" @click="closeHub"></button>
@@ -891,6 +899,33 @@ onUnmounted(() => {
   position: fixed;
   right: var(--hub-orb-right);
   width: var(--hub-orb-size);
+}
+
+.has-app-preview .galaxia-hub-orb {
+  bottom: calc(var(--hub-orb-bottom) + 52px);
+}
+
+.hub-app-preview {
+  position: fixed;
+  right: var(--hub-orb-right);
+  bottom: var(--hub-orb-bottom);
+  width: var(--hub-orb-size);
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  line-height: 1;
+  font-size: 0.75rem;
+  color: #fff;
+  border: 1px solid #a87fed;
+  border-radius: 999px;
+  background: #281750;
+  pointer-events: auto;
+}
+
+.hub-app-preview:focus-visible {
+  outline: 2px solid #fff9db;
+  outline-offset: 3px;
 }
 
 .galaxia-hub-orb i {

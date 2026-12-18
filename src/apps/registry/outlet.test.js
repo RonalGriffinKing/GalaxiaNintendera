@@ -69,7 +69,7 @@ async function flush() {
   for (let i = 0; i < 6; i++) await nextTick()
 }
 
-async function start({ manifests, apps, initial = '/', actor = { status: 'anonymous' }, authorizeAdminPreview, route = { ...appsRoute, component: clientOutlet } }) {
+async function start({ manifests, apps, initial = '/', actor = { status: 'anonymous' }, adminPreview = false, route = { ...appsRoute, component: clientOutlet } }) {
   const config = shallowRef(configFor(apps))
   const stop = vi.fn()
   let report
@@ -78,7 +78,7 @@ async function start({ manifests, apps, initial = '/', actor = { status: 'anonym
     publish(actor)
     return stop
   })
-  const runtime = { registry: createAppRegistry(manifests), config, core: { identity: 1 }, observeIdentity, authorizeAdminPreview }
+  const runtime = { registry: createAppRegistry(manifests), config, core: { identity: 1 }, observeIdentity, adminPreview }
   const router = createRouter({ routes: [...mainRoutes, route], history: createMemoryHistory() })
   const root = node('root')
   mounted = renderer.createApp({ render: () => h(RouterView) })
@@ -268,29 +268,18 @@ it('mantiene un enlace a Main si falla el propio chunk del outlet', async () => 
   expect(host.text()).toContain('Noticias')
 })
 
-it('waits for server authorization before importing an admin preview, even if the client says admin', async () => {
-  const authorizeAdminPreview = vi.fn().mockResolvedValue(false)
+it('opens an administrative preview only while the existing identity has the admin role', async () => {
   const load = vi.fn(async () => demoModule)
   const host = await start({
     manifests: [fixtureManifest('petit-galaxy', load)],
     apps: { 'petit-galaxy': enabled({ audience: 'admin' }) },
-    initial: '/apps/petit-galaxy', authorizeAdminPreview,
-    actor: { status: 'signed-in', uid: 'actor', permissions: ['apps:admin'] }
+    initial: '/apps/petit-galaxy', adminPreview: true,
+    actor: { status: 'signed-in', uid: 'actor', permissions: [] }
   })
-  expect(authorizeAdminPreview).toHaveBeenCalledOnce()
   expect(host.status()).toBe('unauthorized')
   expect(load).not.toHaveBeenCalled()
-})
-
-it('mounts the preview after a successful server authorization and unmounts on logout', async () => {
-  const authorizeAdminPreview = vi.fn().mockResolvedValue(true)
-  const load = vi.fn(async () => demoModule)
-  const host = await start({
-    manifests: [fixtureManifest('petit-galaxy', load)],
-    apps: { 'petit-galaxy': enabled({ audience: 'admin' }) },
-    initial: '/apps/petit-galaxy', authorizeAdminPreview,
-    actor: { status: 'signed-in', uid: 'actor', permissions: ['apps:admin'] }
-  })
+  host.report({ status: 'signed-in', uid: 'actor', permissions: ['apps:admin'] })
+  await flush()
   expect(load).toHaveBeenCalledOnce()
   expect(host.scope()).toBeTruthy()
   host.report({ status: 'anonymous' })

@@ -1,6 +1,6 @@
 <script setup>
 import { communityPath, resolveCommunityRoute } from '@/services/communityRoutes'
-import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { collection, getDocs } from 'firebase/firestore'
 import { db } from '@/firebase'
@@ -12,6 +12,7 @@ import MobileNavigationHint from '@/components/shared/MobileNavigationHint.vue'
 import { defaultLogoUrl } from '@/constants/assets'
 import { publicChromeLoading, publicNavigationOverlayOpen, publicReadingControlsHidden, publicReadingHeaderHidden } from '@/composables/usePublicChromeLoading'
 
+import { adminPreviewEnabled, getAdminPreviewLink } from '@/apps/registry/adminPreview.js'
 import { usePortal } from '@/apps/portal/usePortal'
 import { journey, travel } from '@/apps/portal/journey'
 
@@ -22,6 +23,9 @@ const COMMUNITY_FAVORITES_KEY = 'galaxia-community-favorites'
 const route = useRoute()
 const router = useRouter()
 const featuredApp = usePortal()
+const previewRuntime = shallowRef(null)
+const previewIdentity = shallowRef({ status: 'pending' })
+const previewApp = computed(() => getAdminPreviewLink(previewRuntime.value, previewIdentity.value))
 const hub = ref(null)
 const portalError = ref(false)
 const portalNavigation = computed(() => Boolean(featuredApp.value && !isWorkspace.value))
@@ -128,6 +132,27 @@ onMounted(() => {
   ensureOfficialCommunityRoute()
 })
 
+watch(() => adminPreviewEnabled && !isWorkspace.value && !portalNavigation.value, async (enabled, _, onCleanup) => {
+  if (!enabled) return
+  let active = true
+  let stop
+  onCleanup(() => {
+    active = false
+    stop?.()
+    previewRuntime.value = null
+    previewIdentity.value = { status: 'pending' }
+  })
+  try {
+    const { appRuntime } = await import('@/apps/registry/runtime.js')
+    if (!active) return
+    stop = appRuntime.observeIdentity(identity => {
+      if (active) previewIdentity.value = identity
+    })
+    previewRuntime.value = appRuntime
+  } catch {
+    if (active) previewRuntime.value = null
+  }
+}, { immediate: true })
 watch(() => [route.path, route.query.id], ensureOfficialCommunityRoute)
 </script>
 
@@ -148,6 +173,7 @@ watch(() => [route.path, route.query.id], ensureOfficialCommunityRoute)
     <div class="public-floating-controls" :class="{ suppressed: publicReadingControlsHidden }" v-show="!publicChromeLoading && !publicNavigationOverlayOpen" :inert="publicChromeLoading || publicNavigationOverlayOpen || publicReadingControlsHidden || undefined"><GalaxiaHub
       ref="hub"
       :hide-orb="portalNavigation"
+      :preview-app="previewApp"
       :official-community="officialCommunity"
       :favorite-communities="favoriteCommunities"
       :suggested-communities="suggestedCommunities"

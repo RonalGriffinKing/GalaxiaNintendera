@@ -18,7 +18,6 @@ const now = shallowRef(Date.now())
 const identity = shallowRef({ status: 'pending' })
 const entry = shallowRef(null)
 const failed = shallowRef(false)
-const previewError = shallowRef('')
 const retry = shallowRef(0)
 
 watch(config, (value, _, onCleanup) => {
@@ -69,24 +68,9 @@ const userId = computed(() => userIdentity.value?.uid)
 watch([manifest, access, userId, retry], async ([installed, status], _, onCleanup) => {
   entry.value = null
   failed.value = false
-  previewError.value = ''
   if (status !== 'ready') return
   let active = true
-  const controller = new AbortController()
-  onCleanup(() => { active = false; controller.abort() })
-  if (runtime.authorizeAdminPreview && config.value?.audience === 'admin') {
-    const timeout = setTimeout(() => controller.abort(), 15000)
-    try {
-      const allowed = await runtime.authorizeAdminPreview(controller.signal)
-      if (!active) return
-      if (!allowed) { previewError.value = 'unauthorized'; return }
-    } catch (error) {
-      if (active) previewError.value = error?.message === 'forbidden' ? 'unauthorized' : 'unavailable'
-      return
-    } finally {
-      clearTimeout(timeout)
-    }
-  }
+  onCleanup(() => { active = false })
   try {
     const loaded = validateEntry(await installed.load())
     if (active) entry.value = loaded
@@ -114,7 +98,6 @@ const statuses = {
 
 const status = computed(() => {
   if (access.value !== 'ready') return access.value
-  if (previewError.value) return previewError.value
   if (failed.value) return 'failed'
   if (!entry.value) return 'loading'
   return view.value ? 'ready' : 'missing-page'
@@ -127,7 +110,7 @@ const metadata = computed(() => Object.freeze({
   version: manifest.value?.version,
   themeId: manifest.value?.themeId,
   appearance: config.value?.theme ?? 'default',
-  adminPreview: Boolean(runtime.authorizeAdminPreview && config.value?.audience === 'admin' && status.value === 'ready'),
+  adminPreview: Boolean(runtime.adminPreview && config.value?.audience === 'admin' && status.value === 'ready'),
   basePath: manifest.value?.basePath
 }))
 </script>
@@ -146,7 +129,7 @@ const metadata = computed(() => Object.freeze({
     <main v-else class="apps-status" :data-app-status="status">
       <h1>Galaxia Apps</h1>
       <p role="status">{{ statuses[status] }}</p>
-      <button v-if="status === 'failed' || previewError === 'unavailable'" type="button" @click="retry++">Reintentar</button>
+      <button v-if="status === 'failed'" type="button" @click="retry++">Reintentar</button>
       <RouterLink v-if="status === 'unauthorized' && identity.status === 'anonymous'" :to="{ path: '/login', query: { redirect: metadata.basePath } }">Iniciar sesión</RouterLink>
       <RouterLink to="/">Volver a Galaxia Nintendera</RouterLink>
     </main>

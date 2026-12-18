@@ -2,7 +2,7 @@ import { shallowRef } from 'vue'
 import { petitGalaxy } from '../petit-galaxy/manifest.js'
 import { observeFirebaseAppIdentity } from './firebaseIdentity.js'
 import { createAppRegistry } from './registry.js'
-import { adminPreviewConfig, verifyAdminPreview } from './adminPreview.js'
+import { adminPreviewConfig, adminPreviewEnabled } from './adminPreview.js'
 
 export { appRuntimeKey } from './runtimeKey.js'
 
@@ -15,12 +15,10 @@ function localConfig() {
   }
 }
 
-const adminPreview = import.meta.env.PROD && import.meta.env.VITE_GALAXIA_APPS_ADMIN_PREVIEW === 'true'
-
 export const appRuntime = Object.freeze({
   registry: createAppRegistry([petitGalaxy]),
-  config: shallowRef(adminPreview ? adminPreviewConfig : localConfig()),
-  authorizeAdminPreview: adminPreview ? verifyAdminPreview : null,
+  config: shallowRef(adminPreviewEnabled ? adminPreviewConfig : localConfig()),
+  adminPreview: adminPreviewEnabled,
   core: Object.freeze({ identity: 1 }),
   observeIdentity: observeFirebaseAppIdentity
 })

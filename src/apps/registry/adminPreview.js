@@ -1,4 +1,6 @@
-import { backendRequest } from '@/services/backendClient.js'
+import { readAvailability, resolveAccess } from './availability.js'
+
+export const adminPreviewEnabled = import.meta.env.PROD && import.meta.env.VITE_GALAXIA_APPS_ADMIN_PREVIEW === 'true'
 
 export const adminPreviewConfig = Object.freeze({
   contractVersion: 1,
@@ -7,12 +9,10 @@ export const adminPreviewConfig = Object.freeze({
   })
 })
 
-export async function verifyAdminPreview(signal) {
-  const request = options => backendRequest('galaxia-apps-access', { authenticated: true, signal, ...options })
-  try {
-    return (await request()).allowed === true
-  } catch (error) {
-    if (signal?.aborted || !['session-expired', 'invalid-token'].includes(error?.message)) throw error
-    return (await request({ forceRefresh: true })).allowed === true
-  }
+export function getAdminPreviewLink(runtime, identity) {
+  if (!runtime?.adminPreview) return null
+  const manifest = runtime.registry.get('petit-galaxy')
+  const config = readAvailability(runtime.registry, runtime.config.value).apps.get(manifest?.id)
+  if (config?.audience !== 'admin' || resolveAccess(manifest, config, identity, runtime.core) !== 'ready') return null
+  return { name: config.name, icon: config.icon, basePath: manifest.basePath }
 }
