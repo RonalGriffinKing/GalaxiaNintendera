@@ -131,6 +131,12 @@ async function importBackup(event) {
       names,
       contracts,
       weeks: { ...imported, ...plan?.weeks },
+      openDaysByWeek: {
+        ...plan?.openDaysByWeek,
+        ...Object.fromEntries(Object.keys(imported)
+          .filter(week => Object.hasOwn(backup.openDaysByWeek || {}, week))
+          .map(week => [week, backup.openDaysByWeek[week]]))
+      },
       contractsCorrected: true,
       closingShiftCorrected: true
     }

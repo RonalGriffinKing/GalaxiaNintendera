@@ -20,6 +20,16 @@ export function normalizeShiftPlan(plan) {
       plan.contracts.some(hours => !Number.isFinite(hours) || hours < 0 || hours > 168) ||
       !plan.weeks || Array.isArray(plan.weeks) || typeof plan.weeks !== 'object') return null
 
+  const openDaysByWeek = {}
+  const opening = plan.openDaysByWeek ?? {}
+  if (!opening || Array.isArray(opening) || typeof opening !== 'object') return null
+  for (const [week, days] of Object.entries(opening)) {
+    const date = new Date(week + 'T12:00:00Z')
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(week) || !Number.isFinite(date.getTime()) ||
+        date.getUTCDay() !== 1 || date.toISOString().slice(0, 10) !== week ||
+        !Array.isArray(days) || days.length !== 7 || days.some(day => typeof day !== 'boolean')) return null
+    openDaysByWeek[week] = [...days]
+  }
   const weeks = {}
   for (const [week, shifts] of Object.entries(plan.weeks)) {
     const monday = new Date(week + 'T12:00:00Z')
@@ -28,7 +38,7 @@ export function normalizeShiftPlan(plan) {
     const entries = []
     for (const shift of shifts) {
       if (!shift || !Number.isInteger(shift.person) || shift.person < 0 || shift.person >= names.length ||
-          !/^[1-6]-[01]$/.test(shift.slot) || !clock.test(shift.start) || !clock.test(shift.end)) return null
+          !/^[0-6]-[01]$/.test(shift.slot) || !clock.test(shift.start) || !clock.test(shift.end)) return null
       if (shift.start >= shift.end || entries.some(entry =>
           entry.slot[0] === shift.slot[0] && entry.person === shift.person &&
           entry.start < shift.end && shift.start < entry.end)) return null
@@ -36,7 +46,7 @@ export function normalizeShiftPlan(plan) {
     }
     weeks[week] = entries
   }
-  return { names: names.map(name => name.trim()), contracts: plan.contracts, weeks, contractsCorrected: true, closingShiftCorrected: true }
+  return { names: names.map(name => name.trim()), contracts: plan.contracts, weeks, openDaysByWeek, contractsCorrected: true, closingShiftCorrected: true }
 }
 
 function adminApp() {
